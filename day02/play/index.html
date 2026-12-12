@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビンゴに参加する｜配信ビンゴ</title>
+<meta name="description" content="名前を入れるだけで、あなたのビンゴカードが届きます。登録なし・無料。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ビンゴに参加しよう！｜配信ビンゴ">
+<meta property="og:description" content="名前を入れるだけで、あなたのビンゴカードが届きます。登録なし・無料。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day02/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="../bingo.css">
+<style>
+  .wrap { max-width: 480px; }
+  header { padding-top: 22px; }
+  .logo { font-size: 38px; }
+  .gtitle { font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--gold2); margin-top: 10px; letter-spacing: 0.06em; }
+  .how { text-align: center; font-size: 14px; color: var(--ivory2); margin: 4px 0 12px; }
+  .how b { color: var(--gold2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BINGO</div>
+  <div class="gtitle" id="gTitle"></div>
+</header>
+
+<div class="wrap">
+  <!-- 1. name -->
+  <section class="card center" id="stepName">
+    <h2>名前を入れてね</h2>
+    <p class="desc">配信のコメントで使っている名前を入れてください。<br>同じ名前なら、何度開いても同じカードが出ます。</p>
+    <input id="name" maxlength="30" placeholder="例：さくらもち" autocomplete="nickname" style="text-align:center">
+    <div class="btns"><button class="btn big wide" type="button" id="make">カードをもらう</button></div>
+  </section>
+
+  <!-- 2. card -->
+  <div id="stepPlay" class="off">
+    <p class="how" id="how"></p>
+    <div id="card"></div>
+    <div id="result"></div>
+    <div class="btns" style="justify-content:center;margin-top:18px">
+      <button class="btn sub" type="button" id="clear">印を全部消す</button>
+      <button class="btn sub" type="button" id="rename">名前を変える</button>
+    </div>
+  </div>
+
+  <!-- broken / missing URL -->
+  <section class="card center off" id="bad">
+    <h2>URLが正しくありません</h2>
+    <p class="desc">配信者さんがチャットや概要欄に貼ったURLを、もう一度開いてください。</p>
+    <p class="small"><a href="../" style="color:var(--gold2)">配信者の方はこちら（ビンゴを作る）</a></p>
+  </section>
+</div>
+
+<footer>
+  参加URLは、配信者さん本人が貼ったものを使ってね。<br>
+  入力した名前と印は、このスマホの中だけに保存されます。<br>
+  <a href="../">配信ビンゴ</a>（<a href="../../">#毎日配信ツール</a>）
+</footer>
+
+<script src="../bingo.js"></script>
+<script>
+(function () {
+  const B = window.Bingo, $ = id => document.getElementById(id);
+  let g = null;
+  try { g = B.decodeGame(new URLSearchParams(location.search).get('j') || ''); } catch (_) {}
+  if (!g || !g.id) { $('stepName').classList.add('off'); $('bad').classList.remove('off'); return; }
+
+  $('gTitle').textContent = g.title || '配信ビンゴ';
+  document.title = (g.title || '配信ビンゴ') + '｜ビンゴに参加';
+  const S = B.sizeOf(g), freeIdx = (S * S - 1) / 2;
+  const kName = 'bingo-name-' + g.id;
+  let name = '', marked = new Set();
+  const kMarks = () => 'bingo-marks-' + g.id + '-' + B.norm(name);
+  const save = () => { try { localStorage.setItem(kMarks(), JSON.stringify([...marked])); } catch (_) {} };
+
+  function show() {
+    marked.add(freeIdx);
+    B.renderCard($('card'), g, name, marked, { onTap: i => { marked.has(i) ? marked.delete(i) : marked.add(i); save(); show(); } });
+    const { done, reach } = B.judge(S, marked);
+    $('result').innerHTML = done.length
+      ? `<div class="banner bingo">BINGO!<small>${done.length}列そろいました</small></div>
+         <div class="note">コメント欄に「<b>ビンゴ！</b>」と書いてね。<br>配信者さんが「<b>${B.esc(name)}</b>」の名前でカードを確認します。</div>`
+      : reach.length ? `<div class="banner reach">リーチ！ あと1つ</div>` : '';
+  }
+  function start(n) {
+    name = n.trim(); if (!name) return;
+    try { localStorage.setItem(kName, name); } catch (_) {}
+    try { marked = new Set(JSON.parse(localStorage.getItem(kMarks())) || []); } catch (_) { marked = new Set(); }
+    $('how').innerHTML = g.mode === 'num'
+      ? '配信で<b>番号</b>が出たら、その数字をタップ'
+      : '配信でカードの<b>お題</b>が起きたら、そのマスをタップ';
+    $('stepName').classList.add('off'); $('stepPlay').classList.remove('off');
+    show();
+  }
+  $('make').onclick = () => { if (!$('name').value.trim()) { $('name').focus(); return; } start($('name').value); };
+  $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('make').click(); });
+  $('clear').onclick = () => { if (confirm('印を全部消しますか？')) { marked = new Set(); save(); show(); } };
+  $('rename').onclick = () => { $('stepPlay').classList.add('off'); $('stepName').classList.remove('off'); $('name').value = ''; $('name').focus(); };
+
+  let saved = ''; try { saved = localStorage.getItem(kName) || ''; } catch (_) {}
+  if (saved) { $('name').value = saved; start(saved); }
+})();
+</script>
+</body>
+</html>
