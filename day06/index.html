@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VTuberデビューシミュレーション｜配信者の一生を10ターンで</title>
+<meta name="description" content="名前を入れるとVTuberデビュー。デビューから卒業まで、配信者の一生を10ターンでシミュレート。昼は現実、夜は配信。あるある2択とハプニングの先に待つのは、盛り上がる卒業か、さみしい卒業か。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="VTuberデビューシミュレーション｜配信者の一生を10ターンで">
+<meta property="og:description" content="デビューから卒業まで、配信者の一生を10ターンでシミュレート。昼は現実、夜は配信。最後に待つのは、盛り上がる卒業か、さみしい卒業か。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day06/ogp.png">
+<meta property="og:url" content="https://oho-v.github.io/tools/day06/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+  :root { --ink: #f6f2ff; --sub: #b9b3dc; --live: #ff2e63; --gold: #ffd36b; --px: 'DotGothic16', monospace; --c: #a98bff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: var(--px); color: var(--ink); background: #120f24; overflow: hidden; -webkit-tap-highlight-color: transparent; transition: background 0.4s steps(4); }
+  body.day { background: #2d5b8f; }
+  body.night { background: #120f24; }
+  [hidden] { display: none !important; }
+  button, input { font-family: var(--px); }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .pw { background: #1b1838; border: 3px solid #fff; box-shadow: 0 0 0 3px #000, 5px 5px 0 3px rgba(0,0,0,0.45); }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 760px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom)); }
+  .brand { position: fixed; top: 10px; right: 14px; font-size: 12px; opacity: 0.7; color: inherit; text-decoration: none; z-index: 5; }
+  body[data-s="play"] .brand, body[data-s="end"] .brand { display: none; }
+
+  /* ---------- title ---------- */
+  #title { justify-content: center; align-items: center; text-align: center; gap: 14px; }
+  .logo small { display: block; font-size: 14px; color: var(--gold); letter-spacing: 0.25em; }
+  .logo b { display: block; font-size: clamp(32px, 9vw, 54px); line-height: 1.15; margin: 4px 0; font-weight: 400; text-shadow: 3px 3px 0 #000, 0 0 0 #000; }
+  .logo b span { color: #ff6fae; }
+  .logo b .sim, .og .ttl b .sim { font-style: normal; font-size: 0.62em; color: #ffd36b; display: inline-block; }
+  .logo em { display: inline-block; font-style: normal; font-size: clamp(15px, 4.4vw, 20px); padding: 4px 12px; background: #000; }
+  .logo em .d { color: #8fd3ff; } .logo em .n { color: #c9a8ff; }
+  #tcv { width: min(320px, 76vw); border: 3px solid #fff; box-shadow: 0 0 0 3px #000; }
+  .tlead { margin: 0; font-size: 15px; line-height: 1.8; color: var(--sub); }
+  .tlead b { color: var(--ink); font-weight: 400; }
+  #f { display: flex; gap: 10px; width: min(440px, 100%); }
+  #f input { flex: 1; min-width: 0; padding: 13px 14px; border: 3px solid #fff; border-radius: 0; background: #000; color: var(--ink); font-size: 17px; box-shadow: 0 0 0 3px #000; }
+  #f input:focus { outline: none; border-color: var(--gold); }
+  .pbtn { padding: 12px 18px; border: 3px solid #fff; border-radius: 0; background: var(--live); color: #fff; font-size: 16px; cursor: pointer; white-space: nowrap; box-shadow: 0 0 0 3px #000, 4px 4px 0 3px rgba(0,0,0,0.45); text-decoration: none; display: inline-block; }
+  .pbtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 3px #000; }
+  .pbtn.w { background: #fff; color: #000; border-color: #000; }
+  .pbtn.g { background: #3a3566; }
+  .records { font-size: 13px; color: var(--gold); min-height: 1.4em; }
+  .tfoot { font-size: 11px; color: var(--sub); line-height: 1.7; }
+  .tfoot a { color: inherit; }
+
+  /* ---------- play ---------- */
+  #play { gap: 8px; }
+  .status { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .status .wk { color: var(--gold); }
+  .status button { border: 2px solid #fff; background: #000; color: var(--ink); padding: 2px 8px; font-size: 13px; cursor: pointer; }
+  .hud { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .m { position: relative; padding: 5px 4px 6px; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.35); text-align: center; }
+  .m .ic { font-size: 17px; line-height: 1.1; }
+  .m .nm { font-size: 10px; color: var(--sub); white-space: nowrap; overflow: hidden; }
+  .m.y .nm { color: var(--gold); font-size: 11px; }
+  .m .bar { height: 8px; background: #000; border: 1px solid #fff; margin-top: 3px; }
+  .m .bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--mc) 0 5px, transparent 5px 7px); transition: width 0.4s steps(6); }
+  .m.low { border-color: #ff3b3b; animation: blink 0.6s steps(2) infinite; }
+  @keyframes blink { 50% { border-color: transparent; } }
+  .m .dot { position: absolute; top: -6px; left: 50%; width: 8px; height: 8px; margin-left: -4px; background: #fff; box-shadow: 0 0 0 2px #000; opacity: 0; }
+  .m .dot.big { width: 12px; height: 12px; margin-left: -6px; top: -8px; }
+  .m .dot.q { background: var(--gold); }
+  .m.pv .dot { opacity: 1; }
+  .m .fl { position: absolute; left: -10px; right: -10px; top: 20px; font-size: 14px; pointer-events: none; opacity: 0; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+  .qcard { padding: 10px 12px; }
+  .qcard .who { font-size: 12px; color: var(--gold); display: flex; justify-content: space-between; gap: 6px; }
+  .qcard .who .ph { padding: 0 6px; background: #000; color: #8fd3ff; }
+  body.night .qcard .who .ph { color: #ff6fae; }
+  .qcard .q { font-size: clamp(16px, 4.3vw, 20px); line-height: 1.55; margin-top: 3px; }
+  body.day .qcard { background: #f4f0e6; color: #1c1a2e; border-color: #1c1a2e; box-shadow: 0 0 0 3px #fff, 5px 5px 0 3px rgba(0,0,0,0.35); }
+  body.day .qcard .who { color: #8a5a00; }
+  .track { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+  .tw { position: relative; width: min(100cqw, 125cqh); aspect-ratio: 160 / 128; border: 3px solid #fff; box-shadow: 0 0 0 3px #000; }
+  .tw canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sign { position: absolute; top: 3%; width: 46%; padding: 9px 8px 8px; border: 3px solid #2a1d00; border-radius: 0; background: #ffd36b; color: #2a1d00; font-size: clamp(14px, 3.8vw, 17px); line-height: 1.35; cursor: pointer; box-shadow: inset -3px -3px 0 #c9962e, inset 3px 3px 0 #fff0b8, 0 4px 0 #2a1d00; }
+  .sign:hover, .sign:focus-visible { outline: none; background: #ffe49a; }
+  .sign:active { transform: translateY(3px); box-shadow: inset -3px -3px 0 #c9962e, inset 3px 3px 0 #fff0b8; }
+  .sign.l { left: 2%; } .sign.r { right: 2%; }
+  .sign .ics { display: block; margin-top: 4px; font-size: 12px; letter-spacing: 0.08em; }
+  .sign .key { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #2a1d00; color: #ffd36b; font-size: 11px; padding: 0 6px; }
+  .sign.off { opacity: 0.3; pointer-events: none; }
+  .bubble { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); z-index: 4; width: 88%; padding: 8px 12px; background: #fff; color: #1c1a2e; border: 3px solid #000; font-size: clamp(13px, 3.6vw, 16px); line-height: 1.5; text-align: center; opacity: 0; pointer-events: none; }
+  .bubble b { color: #c2185b; font-weight: 400; }
+  .lyric { position: absolute; left: 0; right: 0; bottom: 4%; z-index: 6; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .lyric b { display: inline-block; padding: 4px 12px; background: rgba(0,0,0,.75); border: 2px solid rgba(255,255,255,.5); font-weight: normal; }
+  .lyric b:has(span:empty) { display: none; }
+  .lyric span { font-size: clamp(15px, 4.4vw, 24px); color: transparent; background-image: linear-gradient(90deg, #ffd36b var(--p,0%), #fff var(--p,0%)); -webkit-background-clip: text; background-clip: text; }
+  .skip { position: absolute; right: 6px; top: 6px; z-index: 7; font: inherit; font-size: 12px; padding: 3px 8px; background: rgba(0,0,0,.6); color: #fff; border: 2px solid #fff; cursor: pointer; }
+  .warp.top { top: 13%; font-size: clamp(13px, 3.6vw, 18px); padding: 6px 12px; }
+  .warp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; padding: 10px 16px; background: #000; border: 3px solid #fff; font-size: clamp(16px, 4.5vw, 22px); white-space: nowrap; text-align: center; opacity: 0; pointer-events: none; }
+  .warp small { display: block; font-size: 12px; color: var(--gold); }
+  .sbox { position: relative; }
+  .fl2 { position: absolute; right: 30px; top: 16px; font-size: 13px; white-space: nowrap; opacity: 0; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+  .gauges { display: flex; gap: 10px; align-items: center; font-size: 12px; }
+  .pips { display: flex; gap: 3px; flex: 1.1; }
+  .pips i { flex: 1; height: 12px; border: 2px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.4); }
+  .pips i.done.d { background: #8fd3ff; } .pips i.done.n { background: #c9a8ff; }
+  .pips i.now { border-color: var(--gold); background: var(--gold); animation: blink 0.8s steps(2) infinite; }
+  .hapw { flex: 1; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .hbar { flex: 1; height: 12px; background: #000; border: 2px solid #fff; }
+  .hbar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #ffe14d 0 5px, #ff9a3c 5px 7px); transition: width 0.4s steps(6); }
+  .hapw.hot .hbar { border-color: #ff3b3b; animation: blink 0.5s steps(2) infinite; }
+  .qcard.ev, body.day .qcard.ev { background: #4a0d1f; color: #fff; border-color: #ff3b3b; box-shadow: 0 0 0 3px #000, 5px 5px 0 3px rgba(0,0,0,0.45); }
+  .qcard.ev .who { color: #ffe14d; }
+  .warp.ev { border-color: #ff3b3b; background: #4a0d1f; color: #ffe14d; }
+  .tw.shake { animation: shake 0.5s steps(8); }
+  @keyframes shake { 25% { transform: translate(-6px, 3px); } 50% { transform: translate(5px, -4px); } 75% { transform: translate(-3px, -2px); } }
+  .path .e { color: #ffe14d; }
+  .cmts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+  .cmt { position: absolute; bottom: 4%; padding: 2px 8px; background: rgba(0,0,0,0.7); border: 2px solid #fff; font-size: clamp(12px, 3.2vw, 15px); white-space: nowrap; }
+  .cmt.sc { background: #ffd36b; color: #2a1d00; border-color: #2a1d00; }
+  body.sad .cmt { border-color: #7aa0d8; color: #cfe0ff; }
+  .warp.gold { border-color: var(--gold); color: var(--gold); top: 22%; }
+  .warp.blue { border-color: #7aa0d8; color: #cfe0ff; top: 22%; }
+  .pips i.g { border-color: var(--gold); }
+  body.happy .etitle { border-color: var(--gold); background: #2a2150; }
+  body.sad .etitle { border-color: #7aa0d8; background: #161a2e; }
+  body.sad .etitle b { color: #cfe0ff; }
+  .zukan .hp { color: #ffe9a8; } .zukan .sd { color: #b8c8ee; }
+  .zukan .scr { background: rgba(255,211,107,0.12); color: var(--gold); } .zukan .lock.scr { color: #9c8a5a; font-size: 12px; }
+  .etitle .secret { display: block; font-size: 15px; color: #000; background: var(--gold); margin: 2px auto 6px; width: fit-content; padding: 2px 10px; animation: blink 0.8s steps(2) infinite; }
+  .hint { text-align: center; font-size: 11px; color: var(--sub); }
+
+  /* ---------- end ---------- */
+  #end { overflow-y: auto; gap: 14px; padding-top: 22px; }
+  .etitle { text-align: center; padding: 14px; }
+  .etitle small { display: block; font-size: 13px; color: var(--sub); }
+  .etitle .ee { font-size: 54px; line-height: 1.25; }
+  .etitle b { display: block; font-size: clamp(24px, 7vw, 32px); font-weight: 400; color: var(--gold); }
+  .etitle p { margin: 6px 0 0; font-size: 14px; color: var(--sub); line-height: 1.7; }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .nums div { padding: 8px 4px; text-align: center; background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.35); }
+  .nums i { display: block; font-style: normal; font-size: 11px; color: var(--sub); }
+  .nums b { font-size: 17px; font-weight: 400; }
+  .ochi { padding: 14px 16px; border-color: var(--gold); }
+  .ochi small { display: block; color: var(--gold); font-size: 12px; letter-spacing: 0.15em; margin-bottom: 4px; }
+  .ochi p { margin: 0; font-size: 17px; line-height: 1.7; }
+  .ochi a { display: inline-block; margin-top: 8px; color: var(--gold); font-size: 13px; }
+  .ebtns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .box { padding: 12px 14px; }
+  .box h3 { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--sub); }
+  .zukan { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  .zukan div { padding: 6px 8px; background: rgba(255,255,255,0.08); font-size: 13px; }
+  .zukan div.lock { color: #6c6688; }
+  .zukan div.new { outline: 2px solid var(--gold); }
+  .path { font-size: 13px; line-height: 1.8; max-height: 10em; overflow-y: auto; }
+  .path .d { color: #8fd3ff; } .path .n { color: #ff9ccc; }
+  .pad { height: 10px; flex: none; }
+
+  /* ---------- share images 1200x630 ---------- */
+  body.cardmode { width: 1200px; height: 630px; overflow: hidden; }
+  body.cardmode > *:not(#cardOnly) { display: none !important; }
+  #cardOnly { display: none; }
+  body.cardmode #cardOnly { display: block; }
+  .og { position: relative; width: 1200px; height: 630px; overflow: hidden; background: linear-gradient(90deg, #2d5b8f 0 50%, #120f24 50%); }
+  .og .ttl { position: absolute; left: 50px; top: 40px; width: 560px; padding: 26px 30px; }
+  .og .ttl small { font-size: 22px; color: var(--gold); letter-spacing: 0.2em; }
+  .og .ttl b { display: block; font-size: 50px; font-weight: 400; line-height: 1.1; margin: 4px 0 10px; text-shadow: 4px 4px 0 #000; }
+  .og .ttl b span { color: #ff6fae; }
+  .og .ttl em { display: inline-block; font-style: normal; font-size: 30px; padding: 4px 14px; background: #000; }
+  .og .ttl em .d { color: #8fd3ff; } .og .ttl em .n { color: #c9a8ff; }
+  .og .ttl p { font-size: 25px; color: var(--sub); line-height: 1.6; margin: 16px 0 0; }
+  .og .ttl p b { display: inline; font-size: inherit; margin: 0; text-shadow: none; color: #fff; }
+  .og .art { position: absolute; right: 50px; top: 55px; width: 540px; height: 432px; border: 5px solid #fff; box-shadow: 0 0 0 5px #000; }
+  .og .art canvas { width: 100%; height: 100%; }
+  .og .sg { position: absolute; top: 14px; width: 230px; padding: 14px 10px; border: 4px solid #2a1d00; background: #ffd36b; color: #2a1d00; font-size: 26px; text-align: center; box-shadow: inset -4px -4px 0 #c9962e, inset 4px 4px 0 #fff0b8, 0 5px 0 #2a1d00; }
+  .og .tq { position: absolute; left: 50px; bottom: 40px; width: 560px; padding: 12px 20px; background: #f4f0e6; color: #1c1a2e; border: 4px solid #000; font-size: 24px; line-height: 1.45; }
+  .og .tq small { display: block; font-size: 17px; color: #8a5a00; }
+  .og .me { position: absolute; left: 50px; bottom: 40px; width: 560px; display: flex; gap: 16px; align-items: center; padding: 12px 18px; background: #000; border: 4px solid #fff; }
+  .og .me .av { font-size: 60px; }
+  .og .me b { display: block; font-size: 36px; font-weight: 400; color: var(--gold); }
+  .og .me span { font-size: 20px; color: var(--sub); }
+  .og .foot { position: absolute; right: 50px; bottom: 34px; width: 540px; text-align: center; font-size: 24px; color: #fff; }
+</style>
+</head>
+<body class="night">
+<a class="brand" href="../">#毎日配信ツール</a>
+
+<section class="screen" id="title">
+  <div class="logo"><small>VTUBER DEBUT</small><b>VTuber<span>デビュー</span><br><i class="sim">シミュレーション</i></b><em><span class="d">🎤デビュー</span>から<span class="n">🎓卒業</span>まで</em></div>
+  <canvas id="tcv" width="160" height="128"></canvas>
+  <p class="tlead"><b>配信者の一生を10ターンで。</b><br>昼は学校とバイト、夜は配信。どっちもお金がいる。<br>最後は、盛り上がる卒業？ さみしい卒業？</p>
+  <form id="f">
+    <input id="name" maxlength="20" placeholder="VTuberとしての名前" autocomplete="off" required>
+    <button class="pbtn" type="submit">▶ デビュー</button>
+  </form>
+  <div class="records" id="records"></div>
+  <div class="tfoot">名前でタイプが決まり、主人公は毎回ちがう設定に生まれ変わります。記録はこの端末だけに保存（送信なし）。<br><a href="../">#毎日配信ツール</a> Day6</div>
+</section>
+
+<section class="screen" id="play" hidden>
+  <div class="status"><span><span id="pname"></span> ・ <span class="wk" id="tn"></span></span><span class="sbox">👥<span id="subs">0</span>人<span class="fl2" id="sfl"></span> <button type="button" id="snd"></button></span></div>
+  <div class="hud" id="hud"></div>
+  <div class="gauges"><div class="pips" id="pips"></div><div class="hapw" id="hapw"><span>⚡ハプニング</span><div class="hbar"><i id="hapbar"></i></div></div></div>
+  <div class="qcard pw"><div class="who"><span id="who"></span><span class="ph" id="ph"></span></div><div class="q" id="q"></div></div>
+  <div class="track"><div class="tw">
+    <canvas id="cv" width="160" height="128"></canvas>
+    <button type="button" class="sign l" id="sa"></button>
+    <button type="button" class="sign r" id="sb"></button>
+    <div class="bubble" id="bubble"></div>
+    <div class="cmts" id="cmts"></div>
+    <div class="warp" id="warp"></div>
+    <div class="lyric" id="lyric"><b><span></span></b></div>
+    <button class="skip" id="skip" type="button" hidden>スキップ ▶▶</button>
+  </div></div>
+  <div class="hint">看板をタップ（キーボードは ← →）。アイコン＝変わるメーター、？＝運しだい</div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="etitle pw"><small id="eweek"></small><div class="ee" id="ee"></div><b id="eb"></b><p id="ep"></p></div>
+  <div class="nums" id="nums"></div>
+  <div class="ochi pw"><small>── そして、ほんとうの現実では ──</small><p id="ochi"></p><a href="../" target="_blank" rel="noopener">▶ 本物の配信を始めるツール（#毎日配信ツール）</a></div>
+  <div class="ebtns">
+    <a class="pbtn w" id="shareX" target="_blank" rel="noopener">𝕏 結果をシェア</a>
+    <button class="pbtn" type="button" id="retry">▶ もう一度</button>
+    <button class="pbtn g" type="button" id="toTitle">名前を変える</button>
+  </div>
+  <div class="box pw"><h3 id="zh"></h3><div class="zukan" id="zukan"></div></div>
+  <div class="box pw"><h3>あなたの一生</h3><div class="path" id="path"></div></div>
+  <div class="pad"></div>
+</section>
+
+<div id="cardOnly"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const AUTO = q.get('auto') === '1';
+  const BASE = 'https://oho-v.github.io/tools/day06/';
+  const TAG = '#VTuberデビューシミュレーション';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const R = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const yen = k => (k < 0 ? '−' : '') + '¥' + (Math.abs(k) * 1000).toLocaleString();
+
+  const TYPES = [
+    { id: '01', n: '深夜雑談の吸血鬼', e: '🦇', c: '#8f5bff', d: '夜が深くなるほど話が冴える。', g: '深夜の雑談・ラジオ風配信', h: '夜ふかし雑談しよ🌙', p: ['まだ寝かせないよ？', '今日も夜ふかし共犯者だね', '朝日がまぶしい…'], c2: ['夜ふかし民です🌙', '明日も仕事だけど残る', '声が深夜に合う'] },
+    { id: '02', n: '朝活の天使', e: '😇', c: '#ffb3d1', d: '「おはよう」で誰かの一日を明るくする。', g: '朝活・作業雑談', h: 'おはようから始めよう☀️', p: ['おはよう、今日もえらい！', 'いってらっしゃい！', '朝ごはん食べた？'], c2: ['おはよう〜！', '通勤中に見てます', '朝から元気出た'] },
+    { id: '03', n: '絶叫ホラーの勇者', e: '🗡️', c: '#ff5a5a', d: '怖がりなのにホラーに挑む。悲鳴が切り抜かれる。', g: 'ホラーゲーム実況', h: 'こわくないもん…たぶん👻', p: ['無理無理無理！', '今のは演出だから！', 'ドア開けたくない…'], c2: ['悲鳴たすかる', 'うしろ！うしろ！', 'もう叫んでる笑'] },
+    { id: '04', n: '歌枠のセイレーン', e: '🎤', c: '#4fd1ff', d: '一曲目でリスナーの心をつかむ。', g: '歌枠・弾き語り', h: '一曲だけ聴いていって🎶', p: ['リクエストありがとう！', 'キー上げちゃう？', 'みんなの声も聞こえたよ'], c2: ['歌うますぎん？', '鳥肌立った', 'アンコール！'] },
+    { id: '05', n: 'お絵描きの魔法使い', e: '🪄', c: '#ffcf4d', d: '話しているうちに真っ白なキャンバスが作品になる。', g: 'お絵描き・作業配信', h: '今日は何を描こうかな🎨', p: ['ちょっと線ガタガタかも', 'ここ一番好き', '完成したらみんなに見せるね'], c2: ['線きれい…', '作業BGMにしてます', 'それ何描いてるの？'] },
+    { id: '06', n: 'ささやきの子猫', e: '🐈', c: '#ffa36b', d: '小さな声でみんなを眠りに連れていく。', g: 'ASMR・寝落ち配信', h: '眠くなったら寝ていいよ💤', p: ['おやすみ、また明日', '耳元失礼します', 'みんな寝ちゃった？'], c2: ['もう眠い…', '声が耳にやさしい', 'おやすみ〜'] },
+    { id: '07', n: '耐久配信の不死鳥', e: '🔥', c: '#ff7b2e', d: 'クリアするまで終わらない。何度でもよみがえる。', g: '耐久・クリアするまで配信', h: '終わるまで終われない🔥', p: ['もう一回だけ！', 'これは練習だから', 'あと少し…！'], c2: ['初配信で耐久!?', '何時間やる気だ', '見届けます'] },
+    { id: '08', n: '静かなる狙撃手', e: '🎯', c: '#3ad49a', d: '普段は穏やか、試合になると一言も無駄にしない。', g: 'FPS・対戦ゲーム', h: '今日こそ勝ちにいく🎯', p: ['ナイス！', '集中するね', '今の見た？'], c2: ['エイムえぐい', 'ナイスショット！', '急に無言になるの好き'] },
+    { id: '09', n: 'キッチンの錬金術師', e: '🧪', c: '#c2e66b', d: '冷蔵庫の残り物から何かを生み出す。', g: '料理・お菓子作り配信', h: '何ができるかはお楽しみ🍳', p: ['分量は感覚で！', '…いける気がする', 'いただきます！'], c2: ['飯テロだ', 'それ入れるの!?', '何ができるの笑'] },
+    { id: '10', n: '企画屋の参謀', e: '♟️', c: '#7f9cff', d: '企画を考えるのが大好き。みんなを巻き込む。', g: 'コラボ・企画配信', h: '今日はちょっと面白いことするよ♟️', p: ['実は企画があって…', '全部計算どおり', '次のコラボも決まってます'], c2: ['初配信で企画!?', '天才か？', 'わくわくする'] },
+    { id: '11', n: 'ゆるふわ雑談の妖精', e: '🧚', c: '#ff8ae0', d: '話がどこへ行っても許される、のんびり空気。', g: 'のんびり雑談', h: 'ゆるっとおしゃべりしよ🌸', p: ['なんの話だっけ？', 'ふふっ', 'みんな今日もゆるっとね'], c2: ['癒やされる〜', '話それてて草', 'ずっと聞いてられる'] },
+    { id: '12', n: '考察好きの名探偵', e: '🔍', c: '#5f7dff', d: '伏線を見逃さない。考察タイムが一番盛り上がる。', g: 'ストーリーゲーム・考察', h: '犯人はこの中にいる🔍', p: ['ここ伏線だと思う', 'つまり…そういうこと？', '答え合わせしよう'], c2: ['考察たすかる', 'その発想はなかった', '名推理！'] }
+  ];
+  const norm = s => String(s || '').normalize('NFKC').trim().replace(/^@+/, '').replace(/\s+/g, ' ').toLowerCase();
+  function seedOf(s) { let h = 2166136261 >>> 0; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // same name -> same type (kept from earlier versions)
+  function diagnose(raw) { const name = String(raw).trim().slice(0, 20); const r = rng(seedOf('vtdebut|' + norm(name))); return { name, t: TYPES[Math.floor(r() * TYPES.length)] }; }
+
+  // ---------- meters: money is in units of 1,000 yen and may not go below 0 ----------
+  const MK = ['m', 'y', 'r', 't', 'b'];
+  const MS = { m: ['💪', 'メンタル', '#ff8ac0'], y: ['💰', 'お金', '#ffd36b'], r: ['🏠', 'リアル', '#8fd3ff'], t: ['🤝', '信頼', '#7fe0c4'], b: ['🔥', '話題性', '#ff9a3c'] };
+  const TBOOST = { '01': 'b', '02': 'm', '03': 'b', '04': 't', '05': 'y', '06': 'r', '07': 'b', '08': 'm', '09': 'y', '10': 'r', '11': 't', '12': 'r' };
+  const TURNS = 10;
+  // a whole streamer's life in 10 turns (odd = real life, even = streaming)
+  const STAGES = ['デビュー前夜', '初配信', '1か月目', '3か月目', '半年', '1周年', '2年目', '3年目', '4年目', '卒業の日'];
+  const PERIOD = ['1日', '1日', '1か月', '3か月', '半年', '1年', '2年', '3年', '4年', '4年'];
+  // every life ends with a graduation: [emoji, title, text, happy?]
+  const END = {
+    xm: ['🫠', '心が折れて卒業', 'がんばりすぎた。最後の配信で「少し休みます」とだけ言って、そのまま卒業した', false],
+    xy: ['💸', '金欠で卒業', '機材も生活費も払えなくなった。「続けたかった」と言って、配信を卒業した', false],
+    xr: ['🏚️', '現実に呼び戻されて卒業', '成績も、友だちも、家族も…。画面の外を立て直すために、急な卒業を発表した', false],
+    xt: ['🥀', '信頼を失って卒業', 'コメント欄はもう静かだった。誰にも引きとめられないまま、ひっそり卒業した', false],
+    xb: ['🌫️', '忘れられて卒業', '卒業のお知らせに気づいた人は、ほとんどいなかった', false],
+    star: ['🌟', '伝説の卒業', 'トレンド1位、同接は過去最高。花火みたいに最高の最後の夜。現実もちゃんと大事にした、二刀流の一生だった', true],
+    fest: ['🎆', 'お祭り卒業', 'コメント欄は「88888」で埋めつくされた。みんなで笑って見送ってくれた', true],
+    warm: ['💐', 'あたたかい卒業', '大人数じゃない。でもずっと応援してくれた人たちと、笑って泣いて終われた', true],
+    real: ['🏠', '現実へ卒業', '配信は卒業。でも友だちと家族との毎日が、ちゃんと待っている', true],
+    tired: ['🌧️', '燃えつきの卒業', '笑顔で手をふった。でも本当は、もうずっと前から限界だった', false],
+    lonely: ['🕯️', 'さみしい卒業', '最後の配信を見ていたのは、ほんの数人だけだった', false],
+    // ✨ secret endings (rare; used as hooks in posts)
+    myth: ['👑', '神話になった卒業', '同接は伝説級、トレンドは世界1位。この卒業配信のアーカイブは、のちに「教科書」と呼ばれた', true, 1],
+    family: ['👪', '家族が乱入した卒業', '最後に「母です。今まで応援ありがとうございました」。コメント欄は涙と「おかん！」であふれた', true, 1],
+    pet: ['🐱', 'ペットが継いだ卒業', '配信者は卒業。チャンネルはペットが継いだ。登録者はなぜか増えている', true, 1],
+    one: ['📱', '同接1人の真実', '最後の配信を見ていた、たった1人。…それは自分のスマホだった', false, 1],
+    night: ['🌙', '真夜中の卒業', '現実の時計も真夜中。卒業配信が終わると同時に、画面の前のあなたも寝落ちした', true, 1]
+  };
+  const HINT = { myth: 'ぜんぶ大事にして、超人気者に', family: '家族には、正直に', pet: 'ペットは見ている', one: '誰にも見つからないまま…', night: '現実の時計がカギ' };
+  const SPC = {
+    myth: ['「みんな…本当に、本当にありがとう！！」', ['伝説', '歴史が動いた', '8888888888', '一生忘れない', '世界トレンド1位', '👑👑👑', '神回', '教科書にのせて']],
+    family: ['「…え、お母さん！？」', ['おかん！？', '母上ｗｗｗ', '泣いた', '家族公認だったのか', 'お母さんありがとう', '8888888']],
+    pet: ['「これからは、この子がチャンネルを継ぎます」', ['にゃー', '新配信者誕生', '登録しました', '後継者決定', '🐱🐱🐱', 'かわいすぎる']],
+    one: ['「…今まで、ありがとうございました」', ['（自分のスマホ）', '…']],
+    night: ['「…みんな、おやすみ」', ['おやすみ', '🌙', '寝落ちしてて草', 'zzz', 'おつかれ', 'おやすみなさい']]
+  };
+  function gradOf(G) {
+    const v = G.v;
+    if (G.subs >= 1400 && Math.min(v.m, v.r, v.t, v.b) >= 50) return 'myth';
+    if (G.flags.family) return 'family';
+    if (G.flags.pet) return 'pet';
+    if (G.subs < 180) return 'one';
+    if (!G.sim && new Date().getHours() < 4) return 'night';
+    if (v.m >= 45 && v.r >= 45 && v.t >= 45 && v.b >= 45 && v.y >= 10 && G.subs >= 800) return 'star';
+    if (v.m < 30) return 'tired';
+    if (v.t < 40 || G.subs < 300) return 'lonely';
+    if (G.subs >= 950 && v.b >= 55) return 'fest';
+    if (v.r >= 65 && v.b < 50) return 'real';
+    return 'warm';
+  }
+  // ⚡ happenings: [condition, who, question, A, fxA, resultA, B, fxB, resultB]; fx[5] = subscribers
+  const EV = [
+    [v => v.b >= 60, '🚀 バズ', '切り抜きが急上昇ランキング入り！一気に人が来ている', '今すぐ緊急配信', [-15, 0, -10, 5, 10, 400], '同接は過去最高。翌朝の記憶がない', '明日ちゃんと準備する', [5, 0, 0, 10, -10, 150], '波には乗り遅れた。でも固定ファンは増えた'],
+    [v => v.t <= 40, '🔥 炎上', '昔の発言が切り取られて炎上中！', '謝罪配信をする', [-20, 0, 0, 15, -5, -50], '誠意は伝わった…はず', 'しばらく沈黙', [-5, 0, 0, -10, -15, -120], '静かになった。人も減った'],
+    [v => v.r <= 40, '👪 親バレ', 'ついに家族に配信がバレた！', '全部話す', [0, 0, '?', 0, 0], '家族の反応は…', '必死にごまかす', [-20, 0, -10, 0, 0], '食卓の空気が重い'],
+    [v => v.y <= 8, '💸 金欠ピンチ', '財布の中身が¥1,000。次のバイト代はまだ先', '機材を売る', [-10, 8, 0, 0, -10], 'お気に入りのマイクにさよなら', 'バイトを詰めこむ', [-15, 6, -10, 0, 0], '配信どころじゃない日々'],
+    [v => v.m <= 30, '😵 限界', '体が重い。なにもしたくない…', '全部休む', [25, 0, 0, -10, -10], 'ひさしぶりに何もしない日', '無理やり配信', [-15, 0, 0, 10, 5], '画面の前で笑顔をつくった'],
+    [null, '💼 大型案件', 'ゲーム会社から大きな案件！でも締め切りはテストの日', '受ける', [-10, 20, -15, 0, 15], 'ギャラは大きい。テストは散々', '断る', [0, 0, 10, 5, -5], 'テストはばっちり'],
+    [null, '🎤 大型コラボ', '有名配信者から突然コラボのお誘い！', '受ける', [-10, 0, 0, '?', 20, 300], '配信の結果は…', '緊張で断る', [5, 0, 0, 0, -10], 'あとでめちゃくちゃ後悔した'],
+    [null, '📱 紛失', 'スマホをなくした！配信アプリもSNSも入ってる', '新しく買う', [0, -15, 0, 0, 0], '痛すぎる出費', '家族に借りる', [0, 0, -15, 0, -5], '「何に使うの？」と聞かれ続ける'],
+    [null, '🌩️ 停電', '配信の途中で停電！', 'スマホで続ける', [-5, 0, 0, 10, 10, 80], '「逆に神回」と言われた', 'そのまま終わる', [5, 0, 0, -5, -5], 'お知らせだけ出した'],
+    [null, '🎉 収益化', '収益化の審査に通った！', 'お祝い配信', [10, 5, 0, 10, 10, 100], 'みんなでカウントダウン', 'こっそり静かに', [5, 5, 0, 0, 0], '通帳を見てひとりでガッツポーズ'],
+    [null, '🐱 乱入', '配信中、ペットがキーボードの上を歩いた', 'そのまま映す', [10, 0, 0, 5, 15, 120], 'ペットのほうが人気になった', 'すぐ謝って戻す', [0, 0, 0, 0, -5], '画面には「ｊｊｊｊｊｊ」が残った']
+  ];
+  // the last turn is always the graduation stream
+  const FINAL = ['n', '🎓 卒業配信', 'ついに卒業の日。最後の配信、どう締めくくる？', '笑顔でお祭り配信', [-5, -5, 0, 5, 20, 300], 'みんなで最後のお祭り', '思い出を静かに語る', [10, 0, 10, 15, 0, 100], '一つひとつ、ゆっくり振り返った'];
+
+  // ---------- あるある dilemmas: [phase, who, question, A, fxA, resultA, B, fxB, resultB]
+  //            fx = [mental, money(千円), real-life, trust, buzz], '?' = luck ----------
+  const D = [
+    // 🌞 day: the real world
+    ['d', '⏰ 朝', '目覚ましが鳴った。昨日の配信が長引いて眠すぎる', '二度寝する', [10, 0, -10, 0, 0], '遅刻ギリギリで校門までダッシュ', '気合いで起きる', [-10, 0, 5, 0, 0], '授業中、黒板の文字がゆれて見える'],
+    ['d', '🍙 昼休み', '友だちが「みんなでランチ行こ」', '行く', [10, -2, 10, 0, 0], 'うっかり配信の口ぐせが出て焦る', '節約おにぎり', [-5, 0, -5, 0, 0], '今日もツナマヨ。安定の味'],
+    ['d', '💼 バイト', '店長「来週シフト増やせる？」', '入る', [-10, 8, -5, 0, -5], '時給を機材代に換算するクセがついた', '断る', [5, 0, 0, 0, 5], '浮いた時間でサムネが作れた'],
+    ['d', '📱 スマホ', 'スマホの画面がバキバキに割れた', '修理に出す', [0, -12, 0, 0, 0], '修理代でマイク買えたな…と思ってしまう', 'このまま使う', [-10, 0, 0, 0, 0], 'エゴサのたびに指がチクッとする'],
+    ['d', '📝 テスト', '明日テスト。でも今夜は配信の予定', '配信を休んで勉強', [-5, 0, 15, -5, -5], '「お休みします」の投稿、いいねが少ない', '作業配信で勉強', [-10, 0, 5, 5, 5], '「えらい」のコメントでがんばれた'],
+    ['d', '👪 家族', '「夜中に部屋で誰と話してるの？」', '正直に話す', [0, 0, '?', 0, 0], '家族の反応は…', 'ごまかす', [-10, 0, -5, 0, 0], '「ゲームの音」で押し通した'],
+    ['d', '🎤 カラオケ', '友だちにカラオケに誘われた', '行く', [10, -2, 10, 0, 0], '採点、歌枠のときより点数が高い', '断る', [-5, 0, -10, 0, 0], 'グループの写真を見てちょっとさみしい'],
+    ['d', '🛒 セール', '欲しかったゲームがセール中', '買う（配信でも使える）', [5, -5, 0, 0, 10], '積みゲーがまたひとつ増えた', 'がまんする', [-5, 0, 0, 0, 0], 'ほしい物リストだけが長くなる'],
+    ['d', '🏫 教室', 'クラスで「あのVTuber、声似てない？」', '全力でとぼける', [-10, 0, 5, 0, 0], '心臓バクバクで授業が頭に入らない', 'トイレに逃げる', [0, 0, -10, 0, 0], '「急にトイレ行く人」になった'],
+    ['d', '🌧️ 雨', '雨で自転車が使えない', 'バスに乗る', [0, -1, 5, 0, 0], 'たかが数百円、されど数百円', '歩く', [-5, 0, 0, 0, 0], 'くつ下までびしょびしょ'],
+    ['d', '🎁 誕生日', '友だちの誕生日プレゼント、みんなで割り勘しよう', '出す', [0, -2, 10, 0, 0], '「ありがとう！」の笑顔に救われた', '今月きびしい…', [-5, 0, -10, 0, 0], 'ちょっと気まずい空気'],
+    ['d', '😪 午後', '午後の授業。猛烈に眠い（昨日の配信のせい）', '寝る', [10, 0, -10, 0, 0], '起きたらノートが真っ白', '耐える', [-10, 0, 5, 0, 0], '先生の声がASMRに聞こえる'],
+    ['d', '📦 宅配', '「この段ボール何？」（中身は配信機材）', '正直に言う', [0, 0, '?', 0, 0], '家族の反応は…', '「勉強の道具」と言う', [-5, 0, -5, 0, 0], 'うそがひとつ増えた'],
+    ['d', '💴 給料日', 'バイトの給料日！', 'ちゃんと貯金', [0, 10, 0, 0, 0], '通帳の数字を見てニヤニヤ', 'みんなと遊びに使う', [15, 4, 10, 0, 0], '楽しかった。お金は一瞬で消えた'],
+    ['d', '🍜 夕飯', '今日の夕飯どうする？', '出前で時短', [5, -2, 0, 0, 5], '配信の準備が間に合った', '自炊する', [-5, 0, 5, 0, 0], '包丁の音がマイクに入らないか心配'],
+    ['d', '🧑‍🏫 進路', '先生「将来どうするの？」', '「配信者になりたい」', [0, 0, '?', 0, 5], '先生の反応は…', '無難に答える', [-5, 0, 5, 0, 0], '本音はしまっておいた'],
+    ['d', '☀️ 休日', '休みの日。外に出る？家で配信準備？', '外に出る', [15, -2, 10, 0, -5], '久しぶりに太陽をあびた', '一日中準備', [-10, 0, -5, 0, 10], '今日しゃべったの「はい」だけ'],
+    ['d', '💡 電気代', '今月の電気代が高い（PCつけっぱなし）', '自分で払う', [0, -4, 0, 0, 0], '電気って高いんだな…', '家族に頼む', [0, 0, -10, 0, 0], '「何にこんなに使ったの？」'],
+    ['d', '🏃 体育', '体育でマラソン。のどを守りたい', '全力で走る', [-10, 0, 10, 0, 0], '夜の配信、声がガラガラ', 'ゆっくり走る', [0, 0, -5, 0, 0], '先生に「やる気ある？」と言われた'],
+    ['d', '🤳 リア友', '友だちが自分のチャンネルを見つけたっぽい', '口止めをお願い', [-5, 0, -5, 0, 0], 'なんとか秘密にしてもらえた', 'いっそ宣伝してもらう', [0, 0, '?', 0, 15], 'クラスで広まって…'],
+    ['d', '📺 夜ふかし', '寝る前に5分だけ動画見よう', '見る', [-5, 0, -5, 0, 5], '気づいたら3時。「研究だから」と言い訳', '寝る', [10, 0, 5, 0, 0], 'ひさしぶりにぐっすり寝た'],
+    ['d', '🧾 サブスク', '使ってないサブスクが3つある', '全部解約', [0, 3, 0, 0, 0], '毎月の出費がちょっと減った', 'いつか使うから残す', [0, -3, 0, 0, 0], 'たぶん使わない'],
+    ['d', '🍰 コンビニ', 'コンビニの新作スイーツが気になる', '買う', [5, -1, 0, 0, 0], '配信の雑談ネタになった', 'がまん', [-3, 0, 0, 0, 0], '次こそは…'],
+    ['d', '👟 くつ', 'くつに穴があいた', '新しいのを買う', [0, -6, 5, 0, 0], '足元が快適', 'まだはける', [-5, 0, -5, 0, 0], '雨の日に後悔した'],
+    ['d', '🎒 文化祭', '文化祭の準備で帰りが遅くなりそう', '手伝う', [-5, 0, 15, 0, -5], 'クラスの一体感、悪くない', '先に帰って配信', [0, 0, -15, 0, 10], 'ちょっと冷たい目で見られた'],
+    ['d', '🦷 歯', '歯が痛い…', '歯医者に行く', [0, -3, 0, 0, 0], '早めに行ってよかった', 'ガマン', [-15, 0, 0, 0, 0], '配信中もずっと気になる'],
+    ['d', '🎪 短期バイト', '友だち「イベントの短期バイト、一緒にやらない？」', 'やる', [-10, 10, 5, 0, -5], 'くたくた。でも財布はあったかい', '断る', [0, 0, -5, 0, 0], '自分の時間を守った'],
+    // 🌙 night: the streaming world
+    ['n', '🔇 配信中', '10分間ミュートのまましゃべってた', '笑ってごまかす', [0, 0, 0, -5, 10], '切り抜きで「ミュート芸」と呼ばれた', '最初からやり直す', [-10, 0, 0, 5, 0], '2回目は緊張してかんだ'],
+    ['n', '👀 同接', '同接が1人。…たぶん自分のスマホ', 'いつも通り全力で', [-10, 0, 0, 10, 0], '途中で本物の1人が来てくれた', '今日は早めに終わる', [5, 0, 5, -5, -5], '早寝できた'],
+    ['n', '🖼️ サムネ', 'サムネ作りに3時間かかってる', 'こだわって完成させる', [-10, 0, -5, 0, 10], 'クリック率が少し上がった', 'いつものテンプレで', [0, 0, 0, 0, -5], '見た目はいつも通り'],
+    ['n', '📩 コラボ', '同期から「コラボしよう！」でも相手は今ちょっと炎上ぎみ', '受ける', [0, 0, 0, -15, 20], '同接は伸びた。コメントはちょっと荒れた', '断る', [-5, 0, 0, 10, -10], 'なんとなく気まずい'],
+    ['n', '🌙 深夜', 'あと1時間配信すれば同接が伸びそう。明日は学校', '続ける', [-15, 0, -10, 5, 15], '翌朝の自分が泣いている', '寝る', [10, 0, 5, 0, -10], 'えらい'],
+    ['n', '🎙️ マイク', 'ずっと欲しかった高いマイク。音は確実に良くなる', '買う', [5, -20, 0, 5, 10], '「音よくなった？」のコメントがうれしい', 'がまんする', [-5, 0, 0, 0, -5], '今日もサーッというノイズ'],
+    ['n', '👋 初見', '「初見です」のコメント！', '全力でおもてなし', [-5, 0, 0, 10, 5], '常連さんになってくれた', 'いつも通りに', [0, 0, 0, -5, 0], '気づいたらもういなかった'],
+    ['n', '🔊 生活音', '家族の「ごはんよー」がマイクに入った', 'ネタにする', [0, 0, -5, 0, 15], '「おかん」がコメント欄で大人気', 'すぐミュート', [-5, 0, 0, 0, 0], '気づかれてなかった…はず'],
+    ['n', '💼 案件', '企業案件の依頼。でも正直あまり好きじゃない商品', '受ける', [-5, 15, 0, -15, 0], 'ギャラはありがたい。コメントは微妙', '断る', [0, 0, 0, 15, -5], '「信頼できる」と言われた'],
+    ['n', '📣 毎日配信', '「毎日配信して！」という声が多い', '毎日やる', [-20, 0, -10, 15, 15], '学校と配信の往復で目が回る', '自分のペースで', [10, 0, 5, -10, -5], 'ちょっと寂しがられた'],
+    ['n', '✂️ 切り抜き', '勝手に作られた切り抜きがバズってる', '公認して応援する', [0, 0, 0, 10, 15], '新しい人が来てくれた', '削除をお願いする', [5, 0, 0, -5, -15], 'ちょっとだけ安心した'],
+    ['n', '🤒 体調', '体調がいまいち。でも告知していた配信の日', '無理して配信', [-20, 0, 0, 15, 5], 'がんばった。のどが死んだ', '休むと連絡', [15, 0, 0, -10, -5], '「おだいじに」がいっぱい来た'],
+    ['n', '🧸 グッズ', 'グッズを作らないかと言われた。売れ残るかも…', '作る', [0, '?', 0, 10, 10], '売れ行きは…', 'まだやめておく', [0, 0, 0, -5, -5], '在庫の心配はない'],
+    ['n', '💳 メンバー', 'メンバーシップ（月額の応援）を始める？', '始める', [0, 8, 0, -10, 0], '応援がお金になった', 'まだ無料だけ', [0, 0, 0, 10, 0], '「やさしい」と言われた'],
+    ['n', '⚔️ コメ欄', 'ファンどうしがコメント欄でケンカしてる', '配信を止めて注意', [-10, 0, 0, 10, -5], '空気は戻った。テンションは戻らない', '見なかったことに', [0, 0, 0, -15, 5], '燃え広がった気がする'],
+    ['n', '📜 発掘', '昔のちょっと恥ずかしい投稿が見つかった', '自分からネタにする', [-10, 0, 0, 5, 15], '黒歴史が持ちネタになった', '消して知らんぷり', [5, 0, 0, -15, 0], 'スクショが出回っていた'],
+    ['n', '⏰ 耐久', '24時間耐久配信をやる？', 'やる', [-25, 0, -15, 10, 25], '終わったあと、現実に戻れない', 'やらない', [5, 0, 0, 0, -10], 'ふつうに寝た'],
+    ['n', '🎵 歌ってみた', '歌ってみたを出したい。外注するとお金がかかる', 'プロにMIXを頼む', [0, -15, 0, 5, 20], '音がプロになった', '全部自分で', [-15, 0, -5, 10, 5], '徹夜で波形とにらめっこ'],
+    ['n', '🏢 スカウト', '事務所から「うちに来ない？」', '入る', [0, 10, -5, -10, 20], '忙しさが一気に増えた', '個人で続ける', [5, -3, 0, 10, -5], '自由がいちばん'],
+    ['n', '🔥 炎上', '炎上中の話題について意見を求められた', 'はっきり言う', [-5, 0, 0, '?', 20], '反応は…', 'ノーコメント', [0, 0, 0, 0, -10], '静かにやりすごした'],
+    ['n', '🎰 ガチャ', 'ガチャ配信は盛り上がりそう', '課金して回す', [5, -10, 0, 0, 15], '爆死。でも撮れ高は最高', '無料分だけ', [0, 0, 0, 5, -5], '「健全」とほめられた'],
+    ['n', '🖼️ ファンアート', 'ファンアートがたくさん届いた', '全部紹介する', [-10, 0, -5, 20, 0], '紹介だけで1時間たった', 'まとめていいね', [5, 0, 0, -5, 0], '時間は守れた'],
+    ['n', '💥 PC', '配信用PCが壊れかけている', '新しいのを買う', [0, -30, 0, 0, 5], '起動が速すぎて感動', 'だましだまし使う', [-10, 0, 0, -5, -5], '配信中に3回落ちた'],
+    ['n', '🎉 記念日', '登録者の記念日。何をする？', '豪華な記念配信', [-10, -8, 0, 15, 15], '準備で寝不足。でも泣くほどうれしい', 'ゆるく雑談', [5, 0, 0, 5, -5], 'まったり楽しかった'],
+    ['n', '😴 寝落ち', '寝落ちして配信をつけっぱなしにした', '笑い話にする', [0, 0, 0, -5, 15], '寝息の切り抜きが伸びた', '謝罪文を出す', [-10, 0, 0, 10, -5], '「気にしないで」の声に救われた'],
+    ['n', '👻 ホラー', '苦手なホラーゲームのリクエストが多い', 'がんばってやる', [-15, 0, 0, 10, 15], '悲鳴の切り抜きが量産された', '断る', [5, 0, 0, -10, 0], '平和な夜'],
+    ['n', '💰 スパチャ', '初めてのスパチャ！', '名前を全力で読む', [5, 2, 0, 10, 0], '読み間違えたけど喜んでもらえた', 'お礼だけ言う', [0, 2, 0, -5, 0], 'あっさりしすぎた？'],
+    ['n', '🔍 エゴサ', 'ネットで「つまらない」と書かれていた', '全部読んで反省', [-20, 0, 0, 5, 5], 'メンタルがえぐれた', '見なかったことに', [5, 0, 0, -5, -5], '今日はエゴサ禁止'],
+    ['n', '⌛ 遅刻', 'コラボ相手が30分遅刻してきた', '笑って許す', [-10, 0, 0, 10, 0], '待ち時間の雑談が好評', 'ガチで怒る', [5, 0, 0, -10, 15], '切り抜きタイトルに「ガチギレ」'],
+    ['n', '🎶 BGM', '流行りの曲を配信で流したい。でも使っていいか分からない', '確認してから使う', [-5, 0, 0, 5, -5], 'ちゃんと調べた。えらい', '気にせず流す', [0, 0, 0, '?', 10], 'その結果…'],
+    ['n', '👗 新衣装', '新衣装（モデル）を作る？', '作る', [5, -30, 0, 10, 25], 'お披露目配信が大成功', 'もう少し先に', [0, 0, 0, -5, -5], '「まだ？」の声が増えた'],
+    ['n', '🪟 身バレ', '配信に映った窓の景色から、場所を探ろうとする人がいる', '注意して部屋を見直す', [-10, 0, 0, 10, -5], 'カーテンを閉める習慣がついた', '気にしない', [0, 0, '?', 0, 0], 'その結果…'],
+    ['n', '📅 予約枠', '配信開始を押したのに、予約枠のままだった', '急いで立て直す', [-5, 0, 0, 5, 0], '5分遅れでスタート', 'そのまま独り言', [0, 0, 0, -5, 10], '30分の独り言が切り抜かれた'],
+    ['n', '🐦 リプ', '人気配信者から、ちょっと失礼なリプが来た', '大人の返し', [-5, 0, 0, 10, 5], '「神対応」と言われた', 'ノリで言い返す', [5, 0, 0, '?', 15], 'その結果…'],
+    ['n', '📢 告知', '配信の告知、どこまでやる？', '全SNSに毎日投稿', [-10, 0, -5, 0, 15], 'スマホが手放せない', '最低限だけ', [5, 0, 0, 0, -10], '気持ちは楽']
+  ];
+
+  // ---------- pure rules (the balance simulation uses these too) ----------
+  function newState(t) { const v = { m: 62, y: 25, r: 60, t: 50, b: 45 }; if (t) v[TBOOST[t.id]] += TBOOST[t.id] === 'y' ? 10 : 15; return { turn: 1, ph: 'd', subs: 0, v, hap: 0, decks: { d: [], n: [] }, evUsed: [], log: [], earned: 0, nEv: 0, flags: {} }; }
+  const dayOf = G => Math.ceil(G.turn / 2);
+  function draw1(G, rnd) {
+    if (G.turn === TURNS) return FINAL;
+    const dk = G.decks[G.ph]; if (!dk.length) { D.forEach((d, i) => { if (d[0] === G.ph) dk.push(i); }); for (let i = dk.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [dk[i], dk[j]] = [dk[j], dk[i]]; } } return D[dk.pop()];
+  }
+  function pickEvent(G, rnd) {
+    const ok = EV.filter((e, i) => !G.evUsed.includes(i));
+    const hit = ok.filter(e => e[0] && e[0](G.v)), pool = hit.length ? hit : ok.filter(e => !e[0]);
+    const e = pool[Math.floor(rnd() * pool.length)] || EV[5]; G.evUsed.push(EV.indexOf(e)); G.nEv++;
+    return ['e', e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]];
+  }
+  function applyFx(G, fx, rnd) {
+    const d = {}, luck = [];
+    MK.forEach((k, j) => {
+      let x = fx[j];
+      if (x === '?') { const win = rnd() < 0.5, mag = k === 'y' ? 5 + Math.floor(rnd() * 8) : 15 + Math.floor(rnd() * 11); x = win ? mag : -mag; luck.push([k, win]); }
+      if (x) { G.v[k] = k === 'y' ? G.v[k] + x : clamp(G.v[k] + x, 0, 100); d[k] = x; }
+    });
+    if (fx[5]) { const s = fx[5] < 0 ? Math.max(fx[5], -G.subs) : fx[5]; G.subs += s; d.s = s; }
+    return { d, luck };
+  }
+  // how much the ⚡ gauge fills: risky and flashy choices fill it faster
+  function hapAdd(fx, rnd) { const b = typeof fx[4] === 'number' ? Math.abs(fx[4]) : 15; return Math.round(16 + b * 0.8 + (fx.includes('?') ? 20 : 0) + rnd() * 10); }
+  function dayEnd(G, rnd) {
+    const cost = 3, job = 2, inc = Math.min(10, Math.floor(G.subs / 200));
+    const gain = Math.round((G.v.b / 100) * (G.v.t / 100) * (150 + G.subs * 0.3) * (0.8 + rnd() * 0.4));
+    const lost = G.v.t < 25 ? Math.round(G.subs * 0.08) : 0;
+    G.subs = Math.max(0, G.subs + gain - lost);
+    const d = { y: job + inc - cost, m: -2, r: -2, b: -3 };
+    for (const k in d) G.v[k] = k === 'y' ? G.v[k] + d[k] : clamp(G.v[k] + d[k], 0, 100);
+    G.earned += inc;
+    return { cost, inc, job, net: gain - lost, d };
+  }
+  const deadOf = v => MK.find(k => k === 'y' ? v.y < 0 : v[k] <= 0);
+
+  if (q.get('sim')) {   // balance check: ?sim=1 then read window.__sim
+    window.__sim = (n = 1500) => {
+      const run = smart => { const G = newState(null), rnd = Math.random; G.sim = true;
+        const score = fx => { const v = { ...G.v }; MK.forEach((k, j) => { const x = fx[j] === '?' ? 0 : fx[j]; v[k] = k === 'y' ? v[k] + x : clamp(v[k] + x, 0, 100); }); return Math.min(v.m, v.r, v.t, v.b, v.y * 3) + (fx[5] || 0) / 50; };
+        const play = c => { const i = smart ? (score(c[4]) >= score(c[7]) ? 0 : 1) : (rnd() < 0.5 ? 0 : 1); const fx = c[4 + i * 3]; applyFx(G, fx, rnd); return fx; };
+        for (;;) {
+          const fx = play(draw1(G, rnd)); let dd = deadOf(G.v); if (dd) return ['x' + dd, G.subs, G.nEv];
+          G.hap += hapAdd(fx, rnd);
+          if (G.hap >= 100 && G.turn < TURNS) { G.hap = 0; play(pickEvent(G, rnd)); dd = deadOf(G.v); if (dd) return ['x' + dd, G.subs, G.nEv]; }
+          if (G.ph === 'n') { dayEnd(G, rnd); dd = deadOf(G.v); if (dd) return ['x' + dd, G.subs, G.nEv]; }
+          if (G.turn >= TURNS) return [gradOf(G), G.subs, G.nEv];
+          G.turn++; G.ph = G.turn % 2 ? 'd' : 'n';
+        } };
+      const st = smart => { const a = Array.from({ length: n }, () => run(smart)); const ends = {}; a.forEach(x => ends[x[0]] = (ends[x[0]] || 0) + 1);
+        const s = a.map(x => x[1]).sort((p, q) => p - q); return { ends, subsMed: s[Math.floor(n / 2)], subsP90: s[Math.floor(n * 0.9)], events: (a.reduce((p, x) => p + x[2], 0) / n).toFixed(2) }; };
+      return { random: st(false), smart: st(true) };
+    };
+  }
+
+  const SND = (() => {
+    let ctx = null, master = null, bgmBus = null, on = true, timer = null, mode = null, bpm = 120, next = 0, s = 0;
+    try { on = localStorage.getItem('vtdebut-sound') !== '0'; } catch (e) { }
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+    function init() {
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.5 : 0; master.connect(ctx.destination);
+      bgmBus = ctx.createGain(); bgmBus.gain.value = 0.22; bgmBus.connect(master);
+    }
+    function tone(f, dur, type = 'square', vol = 0.2, when = 0, dest, f2) {
+      if (!ctx) return; const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.03);
+    }
+    function noise(dur, vol = 0.2, when = 0, freq = 3000, dest) {
+      if (!ctx) return; const t = ctx.currentTime + when, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = b; fl.type = 'bandpass'; fl.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(fl); fl.connect(g); g.connect(dest || master); src.start(t);
+    }
+    const fx = {
+      click() { tone(1100, 0.04, 'square', 0.06); },
+      beep() { tone(660, 0.15, 'sine', 0.25); },
+      go() { tone(1320, 0.4, 'sine', 0.25); },
+      shot() { noise(0.09, 0.35, 0, 1800); tone(180, 0.12, 'square', 0.12, 0, null, 60); },
+      good() { tone(1047, 0.08, 'triangle', 0.22); tone(1568, 0.1, 'triangle', 0.15, 0.05); },
+      miss() { tone(260, 0.16, 'sawtooth', 0.08, 0, null, 110); },
+      drop() { tone(520, 0.07, 'triangle', 0.25); noise(0.05, 0.12, 0, 900); },
+      perfect() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.12, 'square', 0.08, i * 0.05)); },
+      fall() { tone(500, 0.5, 'sawtooth', 0.1, 0, null, 80); },
+      pop() { tone(900, 0.05, 'sine', 0.18, 0, null, 1400); },
+      dmg() { tone(240, 0.35, 'sawtooth', 0.22, 0, null, 55); noise(0.22, 0.25, 0, 600); },
+      heal() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'sine', 0.14, i * 0.08)); },
+      up() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.14, 'square', 0.09, i * 0.07)); },
+      coin() { tone(988, 0.08, 'square', 0.12); tone(1319, 0.3, 'square', 0.12, 0.08); },
+      warn() { [0, 0.22].forEach(w => tone(880, 0.16, 'square', 0.12, w, null, 660)); },
+      lucky() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.14, i * 0.06)); },
+      cheer() { for (let i = 0; i < 6; i++) noise(0.12, 0.08, i * 0.05, 2500 + Math.random() * 2000); },
+      end() { [784, 659, 523, 392].forEach((f, i) => tone(f, 0.35, 'triangle', 0.16, i * 0.2)); },
+      rattle() { for (let i = 0; i < 7; i++) tone(90 + (i % 2) * 30, 0.05, 'square', 0.06, i * 0.11); },
+      bad() { tone(330, 0.25, 'sawtooth', 0.12, 0, null, 140); },
+      fanfare() { [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.4]].forEach(([f, w]) => tone(f, 0.3, 'square', 0.1, w)); }
+    };
+    // original BGM: I-vi-IV-V with arpeggio, bass and a short melody; tempo follows the game
+    const PROG = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+    const MEL = [72, 0, 76, 79, 0, 76, 74, 0, 72, 0, 69, 72, 0, 74, 76, 0, 77, 0, 76, 74, 0, 72, 69, 0, 71, 0, 74, 79, 0, 77, 74, 0];
+    function sched() {
+      if (!ctx || !mode) return;
+      const spb = 60 / bpm / 2;
+      if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+      while (next < ctx.currentTime + 0.2) {
+        const w = next - ctx.currentTime, ch = PROG[Math.floor(s / 8) % 4], i = s % 8;
+        if (i % 2 === 0) tone(mtof(ch[0] - 24), spb * 1.8, 'triangle', 0.35, w, bgmBus);
+        tone(mtof(ch[i % 3] + (mode === 'lobby' ? 0 : 12)), spb * 0.8, mode === 'lobby' ? 'sine' : 'square', mode === 'lobby' ? 0.12 : 0.05, w, bgmBus);
+        if (mode === 'live') {
+          const m = MEL[s % 32]; if (m) tone(mtof(m), spb * 1.5, 'square', 0.07, w, bgmBus);
+          if (i % 2 === 1) noise(0.04, 0.1, w, 8000, bgmBus);
+          if (i % 4 === 0) tone(120, 0.12, 'sine', 0.5, w, bgmBus, 45);
+        }
+        next += spb; s++;
+      }
+    }
+    // ---- 🎤 machine-voice singing: formant synthesis + genre backing (all original, no samples) ----
+    const FORM = { a: [800, 1150, 2900], i: [300, 2300, 3000], u: [350, 1400, 2500], e: [480, 1900, 2600], o: [480, 850, 2600], n: [280, 1100, 2400] };
+    const KV = {};
+    [['あいうえお', ''], ['かきくけこ', 'k'], ['がぎぐげご', 'g'], ['さしすせそ', 's'], ['ざじずぜぞ', 'z'], ['たちつてと', 't'], ['だぢづでど', 'd'], ['なにぬねの', 'n'], ['はひふへほ', 'h'], ['ばびぶべぼ', 'b'], ['ぱぴぷぺぽ', 'p'], ['まみむめも', 'm'], ['らりるれろ', 'r'], ['や.ゆ.よ', 'y'], ['わ...を', 'w']]
+      .forEach(([row, c]) => [...row].forEach((ch, i) => { if (ch !== '.') KV[ch] = [c, 'aiueo'[i]]; }));
+    function morae(kana) {
+      const out = [];
+      for (const ch of kana) {
+        const p = out[out.length - 1];
+        if (ch === ' ') out.push({ rest: 1 });
+        else if (ch === 'っ') out.push({ rest: 0.5 });
+        else if (ch === 'ー') { if (p && !p.rest) out.push({ c: '', v: p.v, tie: true }); }
+        else if (ch === 'ん') out.push({ c: '', v: 'n' });
+        else if ('ゃゅょ'.includes(ch)) { if (p) p.v = 'auo'['ゃゅょ'.indexOf(ch)]; }
+        else if (KV[ch]) out.push({ c: KV[ch][0], v: KV[ch][1] });
+      }
+      while (out.length && out[out.length - 1].rest) out.pop();
+      return out;
+    }
+    // melody: one mora per note, moving along the scale and landing on chord tones.
+    // each line has its own seed, so a repeated chorus is sung with the same melody (catchy!)
+    function plan(sp) {
+      const beat = 60 / sp.bpm, SC = sp.scale === 'min' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+      const semi = nd => SC[((nd % 7) + 7) % 7] + 12 * Math.floor(nd / 7) - 12;
+      const notes = [], lines = [], shift = []; let b = sp.bpb, keyUp = null;
+      sp.form.split(' ').forEach(tok => {
+        const part = tok.toLowerCase(), up = tok !== part ? 2 : 0;
+        if (up && keyUp === null) keyUp = b * beat;
+        sp.parts[part].forEach(([disp, kana]) => {
+          const rr = rng(seedOf(sp.title + '|' + disp)), ms = morae(kana), start = b; let deg = 7;
+          ms.forEach((m, k) => {
+            if (m.rest) { b += sp.unit * m.rest; return; }
+            const last = k === ms.length - 1, ch = sp.prog[Math.floor(b / sp.bpb) % sp.prog.length], root12 = ((ch[0] % 12) + 12) % 12;
+            let best = deg, bs = -1e9;
+            for (let d = -2; d <= 2; d++) {
+              const nd = deg + d; if (nd < 3 || nd > 11) continue;
+              const s12 = ((semi(nd) % 12) + 12) % 12, ct = ch.some(c => ((c % 12) + 12) % 12 === s12);
+              const s = (ct ? 2 : 0) - Math.abs(d) * 0.5 + rr() * 1.4 + (m.tie ? (d === 0 ? 9 : -9) : 0) + (last && s12 === root12 ? 4 : 0);
+              if (s > bs) { bs = s; best = nd; }
+            }
+            deg = best;
+            const len = last ? sp.unit * 3 : sp.unit;
+            notes.push({ t: b * beat, d: len * beat * 0.92, m: sp.root + 12 + semi(deg) + up, v: m.v, c: m.c });
+            b += len;
+          });
+          const grid = sp.bpb === 3 ? 3 : 2; b = Math.ceil((b + sp.unit) / grid) * grid;   // the next line starts on a half bar
+          for (let k = Math.floor(start / sp.bpb); k < Math.ceil(b / sp.bpb); k++) shift[k] = up;
+          lines.push({ s: start * beat, e: b * beat, text: disp, part, up });
+        });
+      });
+      b = Math.ceil(b / sp.bpb) * sp.bpb; shift[b / sp.bpb] = shift[b / sp.bpb - 1] || 0;
+      return { notes, lines, shift, keyUp, bars: b / sp.bpb + 1, dur: (b + sp.bpb) * beat, beat };
+    }
+    // "ジャーン!": the sudden start of the song stream
+    function hit(happy) {
+      init(); if (!ctx) return;
+      (happy ? [48, 55, 60, 64, 67, 72] : [45, 52, 57, 60, 64, 69]).forEach(m => tone(mtof(m), 1.2, 'sawtooth', 0.06));
+      noise(1.4, 0.45, 0, 5000); tone(160, 0.5, 'sine', 0.9, 0, null, 40);
+    }
+    let songBus = null, dbg = {};
+    function stopSing() { if (!songBus) return; const b = songBus; songBus = null; b.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => b.disconnect(), 500); }
+    function sing(sp) {
+      init(); if (!ctx) return null;
+      stopSing();
+      const P = plan(sp), T0 = 0.15, beat = P.beat, bar = beat * sp.bpb, RR = sp.root, now = ctx.currentTime;
+      songBus = ctx.createGain(); songBus.connect(master);
+      const back = ctx.createGain(); back.gain.value = 0.3; back.connect(songBus);
+      const vbus = ctx.createGain(); vbus.gain.value = 0.9; vbus.connect(songBus);
+      dbg = { ctx, back, vbus };
+      if (sp.echo) { const dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain(); dl.delayTime.value = sp.echo; fb.gain.value = 0.3; wet.gain.value = 0.35; vbus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(songBus); }
+      // the machine voice: a sawtooth through three vowel formant filters, with a robotic vibrato
+      P.notes.forEach(n => {
+        const t = now + T0 + n.t, f = mtof(n.m), o = ctx.createOscillator(), env = ctx.createGain(), mix = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+        const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.015, t + Math.min(0.3, n.d)); lfo.connect(lg); lg.connect(o.frequency);
+        (FORM[n.v] || FORM.a).forEach((ff, i) => { const bp = ctx.createBiquadFilter(), fg = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = 9; fg.gain.value = [1, 0.6, 0.25][i]; o.connect(bp); bp.connect(fg); fg.connect(mix); });
+        const pk = n.v === 'n' ? 1.2 : 2.4;
+        env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(pk, t + 0.025); env.gain.setValueAtTime(pk, t + Math.max(0.03, n.d - 0.06)); env.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
+        mix.connect(env); env.connect(vbus);
+        o.start(t); lfo.start(t); o.stop(t + n.d + 0.05); lfo.stop(t + n.d + 0.05);
+        const nz = { s: [6500, 0.06], z: [5000, 0.05], t: [3800, 0.025], k: [2600, 0.025], h: [1800, 0.05], p: [1200, 0.02], d: [3000, 0.02], g: [2000, 0.02], b: [900, 0.02] }[n.c];
+        if (nz) noise(nz[1], 0.18, Math.max(0, t - now - 0.01), nz[0], vbus);
+      });
+      // backing band by genre
+      const W = x => T0 + x;
+      const tn = (m, d, type, v, x) => tone(mtof(m), d, type, v, W(x), back);
+      const kick = (x, v = 0.9) => tone(140, 0.22, 'sine', v, W(x), back, 45);
+      const snare = (x, v = 0.35, d = 0.16) => noise(d, v, W(x), 1800, back);
+      const hat = (x, v = 0.1) => noise(0.04, v, W(x), 9000, back);
+      const bell = (m, x, v = 0.1) => { tn(m, 0.9, 'sine', v, x); tn(m + 12, 0.35, 'sine', v * 0.3, x); };
+      for (let k = 0; k < P.bars; k++) {
+        const R0 = RR + (P.shift[k] || 0), x0 = k * bar, ch = sp.prog[k % sp.prog.length], B = R0 - 24 + ch[0], end = k === P.bars - 1;
+        if (end) { ch.forEach(c => tn(R0 + c, bar * 1.5, 'triangle', 0.08, x0)); tn(B, bar * 1.5, 'sine', 0.3, x0); if (sp.style !== 'acap' && sp.style !== 'waltz' && sp.style !== 'ballad') kick(x0); continue; }
+        switch (sp.style) {
+          case 'pop':
+            for (let i = 0; i < 8; i++) { hat(x0 + i * beat / 2); tn(B + (i % 2 ? 12 : 0), beat * 0.45, 'triangle', 0.32, x0 + i * beat / 2); }
+            [0, 2, 2.5].forEach(i => kick(x0 + i * beat)); [1, 3].forEach(i => snare(x0 + i * beat));
+            for (let i = 0; i < 4; i++) ch.forEach(c => tn(R0 + c, beat * 0.3, 'square', 0.03, x0 + i * beat + beat / 2));
+            break;
+          case 'ballad':
+            tn(B, bar, 'sine', 0.35, x0); ch.forEach(c => tn(R0 + c, bar, 'sine', 0.035, x0));
+            [0, 1, 2, 1, 0, 1, 2, 1].forEach((j, i) => tn(R0 + ch[j % ch.length] + (i === 2 || i === 6 ? 12 : 0), beat * 1.4, 'triangle', 0.11, x0 + i * beat / 2));
+            break;
+          case 'acap':
+            ch.forEach(c => tn(R0 + c - 12, bar * 1.05, 'sine', 0.07, x0));
+            break;
+          case 'anthem':
+            for (let i = 0; i < 4; i++) { kick(x0 + i * beat); tn(B + 12, beat * 0.9, 'sawtooth', 0.08, x0 + i * beat); tn(B, beat * 0.9, 'triangle', 0.3, x0 + i * beat); }
+            [1, 3].forEach(i => snare(x0 + i * beat, 0.4, 0.35));
+            ch.forEach(c => { tn(R0 + c, bar, 'sawtooth', 0.03, x0); tn(R0 + c + 12, bar, 'triangle', 0.04, x0); });
+            tone(110, 0.4, 'sine', 0.6, W(x0), back, 60);
+            break;
+          case 'bossa':
+            [[0, 0], [1.5, 7], [2, 7], [3.5, 0]].forEach(([i, s]) => tn(B + s, beat * 0.9, 'sine', 0.38, x0 + i * beat));
+            [0, 1, 1.75, 2.5, 3.5].forEach(i => ch.forEach(c => tn(R0 + c, beat * 0.5, 'triangle', 0.06, x0 + i * beat)));
+            (k % 2 ? [1, 2] : [0, 1.5, 3]).forEach(i => noise(0.03, 0.22, W(x0 + i * beat), 3500, back));
+            for (let i = 0; i < 16; i++) hat(x0 + i * beat / 4, i % 4 ? 0.03 : 0.06);
+            break;
+          case 'chip':
+            for (let i = 0; i < 16; i++) tn(R0 + 12 + ch[i % ch.length] + (i % 8 > 3 ? 12 : 0), beat / 4 * 0.9, 'square', 0.045, x0 + i * beat / 4);
+            for (let i = 0; i < 8; i++) tn(B + (i % 2 ? 12 : 0), beat * 0.45, 'triangle', 0.35, x0 + i * beat / 2);
+            [0, 2].forEach(i => kick(x0 + i * beat, 0.7)); [1, 3].forEach(i => noise(0.08, 0.25, W(x0 + i * beat), 5000, back));
+            break;
+          case 'lofi':
+            [0, 2.5].forEach(i => kick(x0 + i * beat, 0.6)); [1, 3].forEach(i => snare(x0 + i * beat, 0.18));
+            for (let i = 0; i < 8; i++) hat(x0 + (Math.floor(i / 2) + (i % 2 ? 0.66 : 0)) * beat, 0.06);
+            ch.forEach(c => { tn(R0 + c, bar, 'sine', 0.05, x0); tn(R0 + c + 0.1, bar, 'triangle', 0.025, x0); });
+            tn(B, bar * 0.9, 'sine', 0.3, x0);
+            for (let i = 0; i < 8; i++) noise(0.006, 0.12, W(x0 + Math.random() * bar), 4500, back);
+            break;
+          case 'waltz':
+            tn(B + 12, beat * 2.5, 'sine', 0.22, x0);
+            for (let i = 0; i < 6; i++) bell(R0 + 12 + ch[(i + (i > 2 ? 1 : 0)) % ch.length] + (i === 3 ? 12 : 0), x0 + i * beat / 2, i % 2 ? 0.07 : 0.1);
+            break;
+        }
+      }
+      return P;
+    }
+    return {
+      sing, stopSing, plan, hit, get dbg() { return dbg; },
+      init, fx: new Proxy(fx, { get: (o, k) => () => { if (ctx && on) o[k](); } }),
+      bgm(m, t) { init(); if (!ctx) return; if (mode !== m) { s = 0; next = 0; } mode = m; if (t) bpm = t; clearInterval(timer); timer = setInterval(sched, 60); sched(); },
+      tempo(t) { bpm = t; },
+      stop() { mode = null; clearInterval(timer); stopSing(); },
+      get on() { return on; },
+      toggle() { on = !on; try { localStorage.setItem('vtdebut-sound', on ? '1' : '0'); } catch (e) { } init(); if (master) master.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.05); return on; }
+    };
+  })();
+  // ---------- pixel scene (160x128) ----------
+  const SW = 160, SH = 128;
+  function bez(p, t) { const u = 1 - t; return [0, 1].map(k => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]); }
+  function uniform(raw) { const out = [raw[0]]; let acc = 0; for (let i = 1; i < raw.length; i++) { const [x0, y0] = raw[i - 1], [x1, y1] = raw[i]; const d = Math.hypot(x1 - x0, y1 - y0); acc += d; while (acc >= 1) { acc -= 1; const k = 1 - acc / d; out.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]); } } return out; }
+  function trackPts(side) { const raw = []; for (let y = 132; y >= 92; y -= 0.5) raw.push([80, y]); const p = [[80, 92], [80, 60], [80 + side * 42, 60], [80 + side * 42, 30]]; for (let i = 1; i <= 400; i++) raw.push(bez(p, i / 400)); return uniform(raw); }
+  const PATH = { a: trackPts(-1), b: trackPts(1) };
+  const START = PATH.a.findIndex(p => p[1] <= 114);
+  function px(g, x, y, c, w = 1, h = 1) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+  function srand(seed) { return rng(seed); }
+  function drawBG(g, ph) {
+    const day = ph === 'd', r = srand(77);
+    const bands = day ? ['#5fb4ff', '#74bfff', '#8acbff', '#a1d6ff', '#b8e1ff', '#cdeaff'] : ['#0b0a20', '#110e2c', '#171238', '#1e1645', '#251b53', '#2d2162'];
+    bands.forEach((c, i) => px(g, 0, i * 16, c, SW, 16));
+    if (day) { for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 30) px(g, 136 + x, 16 + y, '#ffe066'); [[14, 18, 16], [96, 30, 14], [56, 10, 10]].forEach(([x, y, w]) => { px(g, x, y, '#fff', w, 3); px(g, x + 3, y - 2, '#fff', w - 6, 2); }); }
+    else { for (let i = 0; i < 46; i++) px(g, Math.floor(r() * SW), Math.floor(r() * 66), r() < 0.25 ? '#ffd36b' : '#fff'); for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 30 && (x - 3) * (x - 3) + (y + 2) * (y + 2) > 22) px(g, 136 + x, 16 + y, '#fff4c2'); }
+    // the same town by day and by night
+    const rb = srand(12345); let x = 0;
+    while (x < SW) { const w = 10 + Math.floor(rb() * 10), h = 14 + Math.floor(rb() * 24), top = 96 - h;
+      px(g, x, top, day ? '#8ea6c6' : '#191734', w, h); px(g, x, top, day ? '#a9bdd8' : '#23204a', w, 1);
+      for (let wy = top + 3; wy < 92; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 3) { const lit = rb(); px(g, wx, wy, day ? (lit < 0.2 ? '#e8f2ff' : '#b9cbe2') : (lit < 0.4 ? '#ffd36b' : '#2b2756')); }
+      x += w + 1; }
+    px(g, 0, 96, day ? '#5fae5a' : '#16251f', SW, 32);
+    for (let i = 0; i < 90; i++) px(g, Math.floor(r() * SW), 97 + Math.floor(r() * 31), day ? '#4f9a4c' : '#1e3229');
+  }
+  function drawRail(g, pts) {
+    for (let i = 2; i < pts.length - 2; i += 4) { const [x, y] = pts[i], dx = pts[i + 1][0] - pts[i - 1][0], dy = pts[i + 1][1] - pts[i - 1][1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; for (let k = -5; k <= 5; k++) px(g, x + nx * k, y + ny * k, '#6b4a2a'); }
+    for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i], dx = pts[i + 1][0] - pts[i - 1][0], dy = pts[i + 1][1] - pts[i - 1][1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; px(g, x + nx * 3.5, y + ny * 3.5, '#d4dae4'); px(g, x - nx * 3.5, y - ny * 3.5, '#d4dae4'); }
+  }
+  const CACHE = {};
+  function bgCache(ph) { if (CACHE[ph]) return CACHE[ph]; const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d'); drawBG(g, ph); drawRail(g, PATH.a); drawRail(g, PATH.b); return CACHE[ph] = c; }
+  // ---------- a new protagonist every life: persona + random look ----------
+  const PERSONA = [['😈', '元・魔王', 'horns'], ['👼', '自称17歳の天使', 'halo'], ['🦊', '千年生きた狐', 'fox'], ['🤖', '歌う家電ロボ', 'robot'], ['🐰', '月から来たうさぎ', 'bunny'], ['🧛', '朝に弱い吸血鬼', 'vamp'],
+    ['🐉', '人見知りのドラゴン', 'dragon'], ['👽', '地球を調査中の宇宙人', 'alien'], ['🧜', '陸に上がった人魚', 'fin'], ['👻', '成仏しそびれた幽霊', 'ghost'], ['🐱', '人間になった猫', 'cat'], ['🍙', 'おにぎりの妖精', 'rice']];
+  const HAIRS = ['#ff6fae', '#8fd3ff', '#c9a8ff', '#ffd36b', '#7fe0c4', '#ff8a3c', '#f4f4f4', '#4a4a7a', '#ff4d6d', '#6be3ff', '#b0ff7a', '#e9b8ff'];
+  const OUTS = ['#ff2e63', '#3a7bff', '#8f5cff', '#ffb000', '#18c08a', '#ff6ad5', '#2b2b44', '#00b8d4', '#ff7a3c'];
+  const EYES = ['#3aa0ff', '#ff3a7a', '#ffb000', '#7a3aff', '#18c08a', '#ff6a00', '#e0e0ff'];
+  let lastPersona = -1;
+  function makeLook(r = Math.random) {
+    let i; do { i = Math.floor(r() * PERSONA.length); } while (i === lastPersona); lastPersona = i;
+    const p = PERSONA[i], pick = a => a[Math.floor(r() * a.length)];
+    return { e: p[0], n: p[1], acc: p[2], hair: p[2] === 'rice' ? '#f4f4f4' : pick(HAIRS), out: pick(OUTS), eye: pick(EYES),
+      style: pick(['long', 'twin', 'short', 'bun', 'pony']), skin: p[2] === 'alien' ? '#bdf0b0' : p[2] === 'ghost' ? '#e6ecfb' : '#f6d2b0' };
+  }
+  const SPR = ['..hhhh..', '.hhhhhh.', 'phsssshp', 'pskssksp', '.osssso.', '..cccc..', '.cccccc.'];
+  function drawChar(g, x, y, ph, col, L) {
+    const night = ph !== 'd', pal = { h: night ? (L ? L.hair : col) : '#5a3a22', s: night && L ? L.skin : '#f6d2b0', k: '#1a1a1a', o: night ? '#ff8ab0' : '#f6d2b0', c: night ? (L ? L.out : '#ff2e63') : '#4a7bd0', p: night ? '#222' : null };
+    if (night) {
+      const a = L ? ({ horns: '#3b2b55', halo: '#ffe066', robot: '#9aa4b0', bunny: '#fff', dragon: '#ff8a3c', alien: '#b0ff7a', fin: '#7fe0c4', vamp: '#7a1030', ghost: '#fff' }[L.acc] || L.hair) : col;
+      if (L && L.acc === 'halo') px(g, x + 4, y - 3, a, 8, 1);
+      else if (L) { px(g, x + 1, y - 2, a, 2, 2); px(g, x + 13, y - 2, a, 2, 2); }
+      else { px(g, x + 8, y - 2, col, 2, 2); px(g, x + 10, y - 4, col, 2, 2); }
+    }
+    SPR.forEach((row, j) => [...row].forEach((ch, i) => { const c = pal[ch]; if (ch !== '.' && c) px(g, x + i * 2, y + j * 2, c, 2, 2); }));
+  }
+  // the big idol on the graduation stage (units of 2px, feet at fy)
+  function drawIdol(g, cx, fy, L, st, u = 2) {
+    const f = st.flip ? -1 : 1;
+    const r = (x, y, w, h, c, dy = 0) => { if (!c) return; const X = f > 0 ? x : -(x + w); px(g, cx + X * u, fy + (y + dy) * u + st.by, c, Math.max(1, w * u), Math.max(1, h * u)); };
+    const hd = (x, y, w, h, c) => r(x, y, w, h, c, st.hb || 0);
+    const H = L.hair, O = L.out, S = L.skin, sw = st.sw || 0;
+    // behind the body
+    if (L.acc === 'vamp') { r(-5, -10, 10, 9, '#2a0a1a'); r(-4, -10, 8, 8, '#7a1030'); }
+    if (L.acc === 'dragon') { r(3, -4, 4, 1, '#3aa05a'); r(6, -5, 1, 1, '#3aa05a'); }
+    if (L.acc === 'fox') { r(3, -7 + sw * 0.5, 3, 2, H); r(5, -8 + sw * 0.5, 1, 1, '#fff'); }
+    if (L.acc === 'cat') { r(3, -6, 1, 1, H); r(4, -8 + sw * 0.5, 1, 2, H); }
+    if (L.style === 'long') { hd(-4, -17, 1, 8, H); hd(3, -17, 1, 8, H); }
+    if (L.style === 'twin') { hd(-6 + sw * 0.5, -17, 2, 7, H); hd(4 + sw * 0.5, -17, 2, 7, H); hd(-5, -17, 1, 1, L.eye); hd(4, -17, 1, 1, L.eye); }
+    if (L.style === 'pony') { hd(3, -18, 2, 1, H); hd(4 + sw * 0.6, -17, 1.5, 6, H); }
+    // legs
+    const leg = L.acc === 'ghost' ? 'rgba(230,236,251,0.35)' : '#2a2440';
+    r(-2, -4 - (st.liftL || 0), 1, 4, leg); r(1, -4 - (st.liftR || 0), 1, 4, leg);
+    r(-2, -1 - (st.liftL || 0), 1, 1, '#111'); r(1, -1 - (st.liftR || 0), 1, 1, '#111');
+    // body and skirt
+    r(-3, -10, 6, 5, O); r(-4, -6, 8, 2, O); r(-4, -5, 8, 1, 'rgba(255,255,255,0.4)'); r(-0.5, -10, 1, 1, '#fff'); r(-0.5, -9, 1, 1, L.eye);
+    // free arm
+    const A = st.armL;
+    if (A === 'up') { r(-4, -13, 1, 4, O); r(-4, -14, 1, 1, S); }
+    else if (A === 'out') { r(-6, -10, 3, 1, O); r(-7, -10, 1, 1, S); }
+    else if (A === 'chest') { r(-4, -9, 1, 2, O); r(-3, -8, 1, 1, S); }
+    else { r(-4, -9, 1, 4, O); r(-4, -5, 1, 1, S); }
+    if (st.armR !== 'mic') { r(3, -9, 1, 4, O); r(3, -5, 1, 1, S); }
+    // head
+    hd(-3, -17, 6, 6, S);
+    if (st.eyes === 'closed') { hd(-2, -14, 1, 0.5, '#222'); hd(1, -14, 1, 0.5, '#222'); }
+    else if (st.eyes === 'happy') { [[-2.5, -14], [-2, -14.5], [-1.5, -14], [0.5, -14], [1, -14.5], [1.5, -14]].forEach(([x, y]) => hd(x, y, 0.5, 0.5, '#222')); }
+    else { hd(-2, -15, 1, 2, L.eye); hd(1, -15, 1, 2, L.eye); hd(-2, -15, 0.5, 0.5, '#fff'); hd(1, -15, 0.5, 0.5, '#fff'); }
+    hd(-3, -13, 1, 0.5, '#ff9db5'); hd(2, -13, 1, 0.5, '#ff9db5');
+    if (st.mouth === 2) { hd(-1, -13, 2, 1.5, '#5a1020'); hd(-0.5, -12, 1, 0.5, '#ff6f8a'); }
+    else if (st.mouth === 1) hd(-0.5, -12.5, 1, 1, '#5a1020');
+    else hd(-0.5, -12, 1, 0.5, '#a0404a');
+    // hair on top
+    hd(-4, -19, 8, 2, H); hd(-4, -17, 1, 4, H); hd(3, -17, 1, 4, H); hd(-3, -17, 6, 1, H); hd(-3, -16, 1, 1, H); hd(2, -16, 1, 1, H);
+    if (L.style === 'bun') hd(-1.5, -21, 3, 2, H);
+    // persona accessory
+    const bob = Math.sin(performance.now() / 300) * 0.5;
+    switch (L.acc) {
+      case 'horns': hd(-3, -21, 1, 2, '#3b2b55'); hd(2, -21, 1, 2, '#3b2b55'); hd(-3.5, -22, 1, 1, '#3b2b55'); hd(2.5, -22, 1, 1, '#3b2b55'); break;
+      case 'halo': hd(-2.5, -22.5 + bob, 5, 0.5, '#ffe066'); hd(-3, -22 + bob, 0.5, 0.5, '#ffe066'); hd(2.5, -22 + bob, 0.5, 0.5, '#ffe066'); break;
+      case 'fox': case 'cat': hd(-4, -21, 2, 2, H); hd(2, -21, 2, 2, H); hd(-3.5, -20.5, 1, 1, '#ffb0c8'); hd(2.5, -20.5, 1, 1, '#ffb0c8'); break;
+      case 'robot': hd(-0.25, -22, 0.5, 3, '#9aa4b0'); hd(-0.5, -23, 1, 1, Math.floor(performance.now() / 250) % 2 ? '#ff2e63' : '#ffd36b'); hd(-4.5, -15, 1, 1, '#9aa4b0'); hd(3.5, -15, 1, 1, '#9aa4b0'); break;
+      case 'bunny': hd(-2.5, -24, 1, 5, '#fff'); hd(1.5, -24, 1, 5, '#fff'); hd(-2.25, -23, 0.5, 3, '#ffb0c8'); hd(1.75, -23, 0.5, 3, '#ffb0c8'); break;
+      case 'vamp': hd(-0.5, -11.5, 0.5, 0.5, '#fff'); hd(0.5, -11.5, 0.5, 0.5, '#fff'); break;
+      case 'dragon': hd(-3, -20, 1, 1, '#ff8a3c'); hd(-3.5, -21, 1, 1, '#ff8a3c'); hd(2, -20, 1, 1, '#ff8a3c'); hd(2.5, -21, 1, 1, '#ff8a3c'); break;
+      case 'alien': hd(-2, -21, 0.5, 2, '#7fe0c4'); hd(1.5, -21, 0.5, 2, '#7fe0c4'); hd(-2.5, -22 + bob, 1, 1, '#b0ff7a'); hd(1, -22 + bob, 1, 1, '#b0ff7a'); break;
+      case 'fin': hd(-5, -16, 1, 2, '#7fe0c4'); hd(4, -16, 1, 2, '#7fe0c4'); hd(-5.5, -17, 1, 1, '#7fe0c4'); hd(4.5, -17, 1, 1, '#7fe0c4'); break;
+      case 'ghost': hd(-1, -19.5, 2, 0.5, '#fff'); hd(-0.5, -20, 1, 0.5, '#fff'); break;
+      case 'rice': hd(-4, -18, 8, 1, '#1f2f22'); break;
+    }
+    // the mic hand, in front of everything
+    if (st.armR === 'mic') { r(3, -9, 1, 1, O); r(4, -11, 1, 2, O); r(3, -12, 1, 1, S); r(2.5, -11.5, 0.5, 2, '#333'); r(2, -13, 1, 1, '#d8dde6'); }
+  }
+
+  function drawCart(g, x, y, ph, col, L) {
+    x = Math.round(x); y = Math.round(y);
+    drawChar(g, x - 8, y - 18, ph, col, L);
+    px(g, x - 11, y - 6, '#2a0a14', 22, 12); px(g, x - 9, y - 4, ph === 'd' ? '#ff8a3c' : '#ff2e63', 18, 8); px(g, x - 9, y - 4, ph === 'd' ? '#ffb27a' : '#ff6f93', 18, 2);
+    px(g, x - 8, y + 6, '#1a1a1a', 4, 3); px(g, x + 4, y + 6, '#1a1a1a', 4, 3);
+  }
+  function drawLever(g, side) { px(g, 97, 112, '#3a2f12', 7, 3); for (let i = 1; i <= 8; i++) px(g, 100 + side * Math.round(i * 0.6), 112 - i, '#ffd36b', 1, 1); px(g, 99 + side * 5, 102, '#ff2e63', 3, 3); }
+
+  function drawCer(g, S) {
+    const C = S.cer, now = performance.now(), t = now - C.t0, happy = C.happy, PAL = ['#ff6fae', '#ffd36b', '#8fd3ff', '#7fe0c4', '#c9a8ff'];
+    const L = S.look || { hair: S.col, out: '#ff2e63', eye: '#3aa0ff', skin: '#f6d2b0', style: 'short', acc: '' };
+    if (!CACHE.stage) { const c = document.createElement('canvas'); c.width = SW; c.height = SH; drawBG(c.getContext('2d'), 'n'); CACHE.stage = c; }
+    g.drawImage(CACHE.stage, 0, 0);
+    if (!happy) { g.fillStyle = 'rgba(8,12,36,0.6)'; g.fillRect(0, 0, SW, SH); }
+    // where are we in the song?
+    let P = null, tt = -1, bt = 0, ph = 0, beatN = 0, barN = 0, nt = null, line = null;
+    if (C.song) { P = C.song.P; tt = (now - C.song.t0) / 1000;
+      if (tt >= 0) { bt = tt / P.beat; beatN = Math.floor(bt); ph = bt - beatN; barN = Math.floor(bt / C.song.bpb); nt = P.notes.find(n => tt >= n.t && tt < n.t + n.d); line = P.lines.find(l => tt >= l.s && tt < l.e); } }
+    const singing = !!C.song && tt >= 0 && tt < P.dur, chorus = !!line && line.part === 'c', after = !!C.song && tt >= P.dur;
+    // beat flash + lasers once the song stream begins
+    if (C.party) {
+      if (singing) { g.globalAlpha = (1 - ph) * (happy ? 0.14 : 0.06); px(g, 0, 0, PAL[beatN % 5], SW, SH); }
+      const LC = happy ? PAL : ['#6b8cff', '#8fd3ff', '#b0a8ff'];
+      g.globalAlpha = happy ? 0.5 : 0.32;
+      for (let i = 0; i < 6; i++) {
+        const ox = i < 3 ? 4 + i * 6 : SW - 4 - (i - 3) * 6, a = Math.PI / 2 + (i < 3 ? -0.55 : 0.55) + Math.sin(t / (happy ? 700 : 1500) + i * 1.7) * 0.6, c = LC[(i + barN) % LC.length];
+        for (let d = 0; d < 150; d += 2) px(g, ox + Math.cos(a) * d, Math.sin(a) * d, c);
+      }
+      g.globalAlpha = 1;
+    }
+    // pose
+    const st = { by: 0, dx: 0, mouth: 0, armL: 'down', armR: C.party ? 'mic' : 'down', eyes: (t % 3100) < 110 ? 'closed' : 'open', flip: false, liftL: 0, liftR: 0, sw: 0, hb: 0 };
+    if (!C.party) { st.mouth = C.talk ? Math.floor(t / 110) % 3 % 2 : 0; if (!happy) st.eyes = 'closed'; st.armL = happy ? 'chest' : 'down'; }
+    else if (C.song && tt < 0) {   // the sudden start: jump and spin into the pose
+      const k = (now - (C.flash || now)) / 1000;
+      st.flip = Math.floor(k * 10) % 2 === 1; st.by = -Math.abs(Math.sin(k * 7)) * 12 * Math.max(0.15, 1 - k); st.armL = 'up'; st.mouth = 2; st.eyes = 'happy';
+    } else if (singing) {
+      st.mouth = nt ? (tt - nt.t < 0.07 || 'aoe'.includes(nt.v) ? 2 : 1) : 0;
+      const mv = C.song.moves, B = C.song.bpb, s1 = beatN % 2;
+      if (mv === 'hype') {
+        const m = barN % 4; st.sw = s1 ? 1 : -1;
+        if (m === 0) { st.by = -Math.abs(Math.sin(Math.PI * bt)) * 4; st.armL = s1 ? 'up' : 'out'; }
+        else if (m === 1) { st.dx = (s1 ? 6 : -6) * Math.sin(Math.PI * ph); st.liftL = s1; st.liftR = 1 - s1; st.armL = 'out'; }
+        else if (m === 2) { st.by = s1 ? 0 : -Math.sin(Math.PI * ph) * 11; st.flip = (beatN % 4) >= 2; st.armL = 'up'; }
+        else { st.armL = s1 ? 'up' : 'out'; st.by = -Math.abs(Math.sin(Math.PI * bt)) * 2; st.eyes = 'happy'; }
+        if (chorus) { st.armL = s1 ? 'up' : 'out'; if (m !== 2) st.by = -Math.abs(Math.sin(Math.PI * bt)) * 7; }
+        if (C.song.robot) { st.by = Math.round(st.by / 4) * 4; st.dx = Math.round(st.dx / 4) * 4; st.flip = beatN % 2 === 1; }
+      } else if (mv === 'bossa') { st.dx = Math.sin(Math.PI * bt) * 4; st.sw = Math.sin(Math.PI * bt); st.armL = s1 ? 'out' : 'chest'; st.hb = ph < 0.3 ? 0.5 : 0; if (chorus) st.eyes = 'happy'; }
+      else {   // sway: ballads, a cappella, lullaby, lo-fi
+        st.dx = Math.sin(Math.PI * bt / B) * 4; st.sw = st.dx / 4; st.armL = chorus ? 'up' : 'chest';
+        if (nt && nt.d > P.beat * 0.9) st.eyes = 'closed';
+        if (mv === 'lofi') st.hb = ph < 0.25 ? 1 : 0;
+      }
+    } else if (after) { st.armL = 'up'; st.eyes = happy ? 'happy' : 'closed'; }
+    // spotlight follows the singer
+    const sx = 80 + st.dx;
+    g.fillStyle = C.party ? (happy ? PAL[barN % 5] : '#8fa8ff') : happy ? '#ffecaa' : '#96aaff'; g.globalAlpha = C.party ? 0.22 : happy ? 0.2 : 0.1;
+    g.beginPath(); g.moveTo(sx - 8, 0); g.lineTo(sx + 8, 0); g.lineTo(sx + 26, 100); g.lineTo(sx - 26, 100); g.fill(); g.globalAlpha = 1;
+    px(g, 36, 100, happy ? '#3a2f6b' : '#20203a', 88, 6); px(g, 36, 100, happy ? '#ffd36b' : '#4a4a66', 88, 1);
+    drawIdol(g, Math.round(sx), 102, L, st, C.party ? 3 : 2);
+    // floating notes from the mic
+    if (singing && nt) for (let k = 0; k < 3; k++) {
+      const p = ((t / 1100) + k / 3) % 1, x = sx + 12 + k * 6 + Math.sin(t / 200 + k) * 2, y = 58 - p * 34;
+      g.globalAlpha = 1 - p; const c = PAL[(k + barN) % 5]; px(g, x + 2, y, c, 1, 4); px(g, x, y + 3, c, 3, 2); px(g, x + 2, y, c, 2, 1); g.globalAlpha = 1;
+    }
+    if (happy) {
+      for (let b = 0; b < 5; b++) { const per = 1300, tb = t + b * 260, k = (tb % per) / per, rr = srand(Math.floor(tb / per) * 7 + b * 131), cx = 16 + rr() * 128, cy = 12 + rr() * 40, col = PAL[Math.floor(rr() * 5)];
+        if (k < 0.75) for (let a = 0; a < 12; a++) { const ang = a / 12 * Math.PI * 2, rad = k * 20; px(g, cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad + k * k * 6, col, 2, 2); } }
+      if (chorus || after) for (let i = 0; i < 40; i++) { const x = (i * 41 + Math.sin(t / 400 + i) * 6) % SW, y = ((t / 12 + i * 37) % 140) - 10; px(g, x, y, PAL[i % 5], 2, 1); }
+      for (let x = 3; x < SW; x += 7) { const y = 114 + Math.round(singing ? -Math.abs(Math.sin(Math.PI * bt + x / 30)) * 3 : Math.sin(t / 170 + x) * 2); px(g, x, y, PAL[Math.floor(x / 7) % 5], 2, 5); px(g, x, y + 5, '#111', 2, 5); }
+    } else {
+      for (let i = 0; i < 70; i++) { const x = (i * 37 + 11) % SW, y = ((t / 5 + i * 53) % 150) - 10; px(g, x, y, '#7aa0d8', 1, 3); }
+      // a few more penlights light up once the song starts
+      const n = singing || after ? Math.min(20, 2 + Math.floor(Math.max(0, tt) / 2)) : 2;
+      for (let i = 0; i < n; i++) { const x = i < 2 ? [30, 121][i] : 6 + ((i * 53) % 148), y = 116 + (singing ? Math.round(Math.sin(Math.PI * bt / 2 + i) * 2) : 0); px(g, x, y, '#8fa0c8', 2, 5); px(g, x, y + 5, '#111', 2, 5); }
+    }
+    // white flash: the sudden start and the key change
+    const fA = Math.max(C.flash ? 1 - (now - C.flash) / 380 : 0, P && P.keyUp != null && tt >= P.keyUp ? 0.85 - (tt - P.keyUp) / 0.4 : 0);
+    if (fA > 0) { g.globalAlpha = Math.min(1, fA); px(g, 0, 0, '#fff', SW, SH); g.globalAlpha = 1; }
+  }
+  function makeScene(cv) {
+    const g = cv.getContext('2d');
+    const S = { ph: 'd', pos: PATH.a[START], side: 0, col: '#a98bff', mask: null, split: false };
+    S.draw = () => {
+      if (S.cer) drawCer(g, S);
+      else if (S.split) { g.drawImage(bgCache('d'), 0, 0); g.drawImage(bgCache('n'), 80, 0, 80, SH, 80, 0, 80, SH); }
+      else g.drawImage(bgCache(S.ph), 0, 0);
+      if (!S.cer) { drawLever(g, S.side); drawCart(g, S.pos[0], S.pos[1], S.ph, S.col, S.look); }
+      if (S.mask) S.mask.forEach((on, i) => { if (on) px(g, (i % 20) * 8, Math.floor(i / 20) * 8, '#000', 8, 8); });
+    };
+    return S;
+  }
+
+  // ---------- share images ----------
+  const cm = q.get('card');
+  if (cm) {
+    document.body.classList.add('cardmode');
+    const t = TYPES.find(t => t.id === cm);
+    $('cardOnly').innerHTML = `<div class="og"><div class="ttl pw"><small>VTUBER DEBUT</small><b>VTuber<br><span>デビュー</span><br><i class="sim">シミュレーション</i></b><em><span class="d">🎤デビュー</span>から<span class="n">🎓卒業</span>まで</em><p>配信者の一生を10ターンで。<br><b>あなたの卒業は、どんな形？</b></p></div>` +
+      (t ? `<div class="me"><div class="av">${t.e}</div><div><span>名前を入れたらこのタイプだった</span><b>${esc(t.n)}</b></div></div>`
+         : `<div class="tq"><small>🎓 卒業配信 ・ 最終回</small>ついに卒業の日。<br>最後の配信、どう締めくくる？</div>`) +
+      `<div class="art"><canvas id="ocv" width="160" height="128"></canvas><div class="sg" style="left:14px">お祭り配信</div><div class="sg" style="right:14px">静かに語る</div></div></div>`;
+    const S = makeScene($('ocv')); S.split = true; S.ph = 'n'; S.col = t ? t.c : '#a98bff'; S.draw();
+    return;
+  }
+  { const S = makeScene($('tcv')); S.split = true; S.ph = 'n'; S.draw(); }
+
+  // ---------- save (only plays, best result and the endings you have seen) ----------
+  const SKEY = n => 'vtdebut-life:' + norm(n);
+  let cur = null, save = null, busy = false, keyH = null, G = null, SC = null;
+  const load = x => { try { const s = JSON.parse(localStorage.getItem(SKEY(x.name))); if (s && s.v === 1) return s; } catch (e) { } return { v: 1, plays: 0, bestS: 0, seen: [] }; };
+  const store = () => { try { localStorage.setItem(SKEY(cur.name), JSON.stringify(save)); } catch (e) { } };
+  const ORDER = ['star', 'fest', 'warm', 'real', 'tired', 'lonely', 'xm', 'xy', 'xr', 'xt', 'xb'];
+  const SECRET = ['myth', 'family', 'pet', 'one', 'night'];
+  document.addEventListener('keydown', e => { if (keyH && !/input/i.test(e.target.tagName)) keyH(e); });
+  const sndLabel = () => $('snd').textContent = SND.on ? '🔊' : '🔇';
+  $('snd').onclick = () => { SND.toggle(); sndLabel(); }; sndLabel();
+  $('name').oninput = () => { const v = $('name').value.trim(); if (!v) { $('records').textContent = ''; return; } const s = load(diagnose(v)); $('records').textContent = s.plays ? `これまで：${s.plays}回の人生 ・ 最高登録者${s.bestS.toLocaleString()}人 ・ 卒業の形${ORDER.filter(k => s.seen.includes(k)).length}/${ORDER.length} ・ ✨隠し${SECRET.filter(k => s.seen.includes(k)).length}/${SECRET.length}` : ''; };
+  const show = id => { document.body.dataset.s = id; ['title', 'play', 'end'].forEach(s => $(s).hidden = s !== id); };
+  const sleep = ms => new Promise(r => setTimeout(r, AUTO ? Math.min(ms, 60) : ms));
+  const icons = fx => fx.slice(0, 5).map((v, i) => v === '?' ? MS[MK[i]][0] + '？' : v ? MS[MK[i]][0] : '').join('') + (fx[5] > 0 ? '👥' : '');
+  const stage = () => STAGES[G.turn - 1];
+
+  function setPhase(ph) { G.ph = ph; SC.ph = ph; document.body.classList.toggle('day', ph === 'd'); document.body.classList.toggle('night', ph !== 'd'); }
+  function start(x) {
+    cur = x; save = load(x); G = newState(x.t); G.t0 = Date.now();
+    document.documentElement.style.setProperty('--c', x.t.c);
+    document.body.classList.remove('happy', 'sad');
+    const look = makeLook(); G.look = look;
+    $('pname').textContent = look.e + ' ' + x.name;
+    $('hud').innerHTML = MK.map(k => `<div class="m ${k}" id="m_${k}" style="--mc:${MS[k][2]}"><span class="dot"></span><div class="ic">${MS[k][0]}</div><div class="nm">${MS[k][1]}</div><div class="bar"><i></i></div><div class="fl"></div></div>`).join('');
+    $('pips').innerHTML = STAGES.map((s, i) => `<i class="${i % 2 ? 'n' : 'd'}${i === TURNS - 1 ? ' g' : ''}" title="${s}"></i>`).join('');
+    $('cmts').innerHTML = '';
+    SC = makeScene($('cv')); SC.col = x.t.c; SC.cer = null; SC.look = look;
+    show('play'); setPhase('d'); SND.bgm('lobby', 92); hud(); next();
+    { const w = $('warp'); w.innerHTML = `今回のあなたは…<small>${look.e} ${esc(look.n)}</small>`; w.className = 'warp gold'; w.style.opacity = 1; setTimeout(() => { if (w.textContent.startsWith('今回')) w.style.opacity = 0; }, AUTO ? 50 : 1800); }
+    if (END[q.get('grad')]) { G.subs = 1234; G.turn = TURNS; hud(); setTimeout(() => graduate(q.get('grad')), 300); }   // test switch
+  }
+  function hud() {
+    MK.forEach(k => { const el = $('m_' + k), v = G.v[k]; el.querySelector('.bar i').style.width = (k === 'y' ? clamp(v / 60 * 100, 0, 100) : v) + '%'; el.classList.toggle('low', k === 'y' ? v <= 5 : v <= 20); if (k === 'y') el.querySelector('.nm').textContent = yen(v); });
+    $('tn').textContent = `${stage()}（${G.turn}/${TURNS}）`; $('subs').textContent = G.subs.toLocaleString();
+    [...$('pips').children].forEach((p, i) => { p.classList.toggle('done', i < G.turn - 1); p.classList.toggle('now', i === G.turn - 1); });
+    $('hapbar').style.width = clamp(G.hap, 0, 100) + '%'; $('hapw').classList.toggle('hot', G.hap >= 70);
+  }
+  function bubble(html, ms) { const b = $('bubble'); b.innerHTML = html; b.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: AUTO ? 80 : ms, easing: 'steps(4)' }); }
+  function bump(k, v) {
+    if (!v) return;
+    const fl = k === 's' ? $('sfl') : $('m_' + k).querySelector('.fl');
+    fl.textContent = (v > 0 ? '+' : '') + (k === 'y' ? yen(v).replace('−', '-') : v.toLocaleString()); fl.style.color = v > 0 ? '#4dff9a' : '#ff6b6b';
+    fl.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${v > 0 ? -14 : 14}px)` }], { duration: 1100, easing: 'steps(5)' });
+  }
+
+  function render(d, ev) {
+    G.cur = d;
+    $('who').textContent = ev ? '⚠ ハプニング発生！ ' + d[1] : d[1];
+    $('ph').textContent = G.turn === TURNS && !ev ? '🎓 最終回 ● LIVE' : G.ph === 'd' ? `🌞 ${stage()}・現実` : `🌙 ${stage()}・配信 ● LIVE`;
+    $('q').textContent = d[2];
+    document.querySelector('.qcard').classList.toggle('ev', !!ev);
+    [[$('sa'), d[3], d[4], '←', 'l'], [$('sb'), d[6], d[7], '→', 'r']].forEach(([el, txt, fx, key, cls]) => { el.className = 'sign ' + cls; el.innerHTML = `<span class="key">${key}</span>${esc(txt)}<span class="ics">${icons(fx)}</span>`; });
+    SC.pos = PATH.a[START]; SC.side = 0; SC.draw();
+    $('sa').style.visibility = $('sb').style.visibility = ''; document.querySelector('.qcard').style.opacity = '';
+    document.querySelector('.qcard').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'steps(3)' });
+    busy = false;
+    keyH = e => { if (e.key === 'ArrowLeft') choose(0); if (e.key === 'ArrowRight') choose(1); };
+    if (AUTO) setTimeout(() => choose(Math.random() < 0.5 ? 0 : 1), 30);
+  }
+  const next = () => render(draw1(G, Math.random), false);
+  async function happening() {
+    const ev = pickEvent(G, Math.random); G.inEvent = true;
+    SND.fx.warn(); const tw = document.querySelector('.tw');
+    tw.classList.add('shake'); setTimeout(() => tw.classList.remove('shake'), 600);
+    const w = $('warp'); w.innerHTML = `⚡ ハプニング発生！<small>${esc(ev[1])}</small>`; w.classList.add('ev'); w.style.opacity = 1;
+    await sleep(1100); w.style.opacity = 0; w.classList.remove('ev');
+    render(ev, true);
+  }
+  function preview(i, on) {
+    if (busy || !G) return; const fx = G.cur[4 + i * 3];
+    MK.forEach((k, j) => { const el = $('m_' + k), v = fx[j]; el.classList.toggle('pv', on && !!v); el.querySelector('.dot').className = 'dot' + (v === '?' ? ' q' : Math.abs(v) >= (k === 'y' ? 8 : 15) ? ' big' : ''); });
+  }
+  [0, 1].forEach(i => { const el = i ? $('sb') : $('sa'); el.onclick = () => choose(i); el.onmouseenter = () => preview(i, true); el.onmouseleave = () => preview(i, false); el.onfocus = () => preview(i, true); el.onblur = () => preview(i, false); });
+
+  function roll(path) {
+    return new Promise(res => {
+      const t0 = performance.now(), dur = AUTO ? 60 : 900, from = START, to = path.length - 1;
+      const step = now => { const k = Math.min(1, (now - t0) / dur), e = k * k * (3 - 2 * k); SC.pos = path[Math.round(from + (to - from) * e)]; SC.draw(); k < 1 ? requestAnimationFrame(step) : res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  async function blocks(cover) {
+    const order = [...Array(320).keys()].sort(() => Math.random() - 0.5), steps = AUTO ? 2 : 10;
+    for (let s = 0; s <= steps; s++) { const n = Math.round(320 * (cover ? s : steps - s) / steps); SC.mask = new Array(320).fill(false); order.slice(0, n).forEach(i => SC.mask[i] = true); SC.draw(); await sleep(28); }
+    if (!cover) { SC.mask = null; SC.draw(); }
+  }
+  async function warp(toPh, label, sub) {
+    $('sa').style.visibility = $('sb').style.visibility = 'hidden'; document.querySelector('.qcard').style.opacity = 0.3;
+    await blocks(true);
+    setPhase(toPh); SC.pos = PATH.a[START]; SC.side = 0;
+    const w = $('warp'); w.innerHTML = `${label}<small>${sub}</small>`; w.style.opacity = 1; SND.fx.rattle();
+    SND.bgm(toPh === 'd' ? 'lobby' : 'live', toPh === 'd' ? 92 : 104);
+    await sleep(900);
+    w.style.opacity = 0;
+    await blocks(false);
+  }
+
+  async function choose(i) {
+    if (busy || !G) return; busy = true; keyH = null; preview(i, false);
+    const d = G.cur, txt = d[3 + i * 3], fx = d[4 + i * 3], res = d[5 + i * 3], wasEvent = G.inEvent;
+    (i ? $('sa') : $('sb')).classList.add('off');
+    SC.side = i ? 1 : -1; SND.fx.click(); SND.fx.rattle();
+    await roll(i ? PATH.b : PATH.a);
+    const { d: delta, luck } = applyFx(G, fx, Math.random);
+    MK.forEach(k => bump(k, delta[k] || 0)); bump('s', delta.s || 0);
+    let line = esc(res);
+    if (luck.length) { const win = luck[0][1]; line += `<br><b>${MS[luck[0][0]][0]} ${win ? '運よく大成功！' : '裏目に出た…'}</b>`; (win ? SND.fx.lucky : SND.fx.bad)(); }
+    else if (delta.y > 0 || delta.s > 0) SND.fx.coin();
+    if (delta.s) line += `<br>登録者 ${delta.s > 0 ? '+' : ''}${delta.s.toLocaleString()}人`;
+    if (!wasEvent) G.hap += hapAdd(fx, Math.random);
+    if (wasEvent && i === 0 && d[1] === '🐱 乱入') G.flags.pet = 1;
+    if (wasEvent && i === 0 && d[1] === '👪 親バレ' && luck.length && luck[0][1]) G.flags.family = 1;
+    hud();
+    G.log.push(`<span class="${wasEvent ? 'e' : G.ph}">${wasEvent ? '⚡' : G.ph === 'd' ? '🌞' : '🌙'}${stage()}</span> ${esc(d[2].length > 20 ? d[2].slice(0, 20) + '…' : d[2])} →「${esc(txt)}」`);
+    if (G.turn >= TURNS && !wasEvent) { await sleep(500); return graduate(gradOf(G)); }
+    bubble('💬 ' + line, 1900);
+    await sleep(1900);
+    if (await checkEnd()) return;
+    G.inEvent = false;
+    if (!wasEvent && G.hap >= 100 && G.turn < TURNS) { G.hap = 0; hud(); return happening(); }
+    if (G.ph === 'n') {   // the period ends: real-life costs, stream income, subscribers
+      const e = dayEnd(G, Math.random);
+      MK.forEach(k => bump(k, e.d[k] || 0)); bump('s', e.net); hud();
+      bubble(`📅 ${stage()}のふりかえり<br>生活費 <b>−¥${(e.cost * 1000).toLocaleString()}</b>　バイト代 +¥${(e.job * 1000).toLocaleString()}` + (e.inc ? `<br>配信の収益 +¥${(e.inc * 1000).toLocaleString()}` : '') + `<br>登録者 ${e.net >= 0 ? '+' : ''}${e.net.toLocaleString()}人`, 2000);
+      await sleep(2000);
+      if (await checkEnd()) return;
+    }
+    G.turn++; hud();
+    if (G.turn % 2) await warp('d', `🌞 ${stage()}`, `現実の時間 ・ ${G.turn}/${TURNS}`);
+    else await warp('n', G.turn === TURNS ? '🎓 卒業の日' : `🌙 ${stage()}`, G.turn === TURNS ? '最後の配信がはじまる' : `配信の時間 ・ ${G.turn}/${TURNS}`);
+    next();
+  }
+  async function checkEnd() {
+    const dead = deadOf(G.v); if (!dead) return false;
+    await sleep(500); graduate('x' + dead); return true;
+  }
+
+  // ---------- the graduation stream: a last song in a machine voice ----------
+  const HAPPY_C = ['卒業おめでとう！', '8888888888', 'ありがとう！！', '一生推し', '泣いてる', '💐💐💐', 'おつかれさまでした！', '最初の配信から見てた', '忘れないよ', 'ずっと大好き', '🎉🎉🎉', '最高の配信者だった', '歌うま！', 'この歌すき', '🎤🎤🎤', 'アーカイブ残して'];
+  const SAD_C = ['…', 'さみしい', 'おつかれ', 'また会えるよね', '急すぎる', '…元気でね', 'ありがとう', '…いい歌'];
+  // original songs. parts are sung in `form` order; an UPPERCASE part is the last chorus, a whole step up (the key change)
+  const SONGS = {
+    pop: { title: 'またね、の歌', genre: 'アイドルポップ', style: 'pop', bpm: 136, root: 60, scale: 'maj', bpb: 4, unit: 0.5, echo: 0.18,
+      prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+      parts: {
+        a: [['初配信 同接3人', 'はつはいしん どうせつ さんにん'], ['そのうち2人は 家族でした', 'そのうち ふたりは かぞく でした']],
+        c: [['ありがとう ありがとう 8888', 'ありがとう ありがとう はちはちはちはち'], ['さよならじゃない アーカイブで またね', 'さよならじゃ ない あーかいぶで またね']],
+        b: [['ミュートのまま 30分', 'みゅーとの まま さんじゅっぷん'], ['それでも きみは いてくれた', 'それでも きみは いてくれた']]
+      }, form: 'a c b C', c: ['初配信の3人です', '家族ｗｗｗ', 'ミュート事件なつかしい', 'アーカイブ一生見る', '炎上もあったな'] },
+    ballad: { title: 'あかりを消すよ', genre: 'バラード', style: 'ballad', bpm: 104, root: 57, scale: 'min', bpb: 4, unit: 0.5, echo: 0.3,
+      prog: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]],
+      parts: {
+        a: [['同接2人 1人はぼく', 'どうせつ ふたり ひとりは ぼく'], ['もう1人は たぶん bot', 'もう ひとりは たぶん ぼっと']],
+        c: [['あかりを消すよ さようなら', 'あかりを けすよ さようなら'], ['最後くらい だれか 見てて', 'さいご くらい だれか みてて']],
+        b: [['収益化まで あと900人', 'しゅうえきか まで あと きゅうひゃくにん'], ['夢は夢のまま 寝落ちする', 'ゆめは ゆめの まま ねおち する']]
+      }, form: 'a b C', c: ['見てるよ', 'botじゃないよ', '…いい曲', '900人は遠い'] },
+    acap: { title: 'きゅうにごめんね', genre: 'アカペラ', style: 'acap', bpm: 108, root: 57, scale: 'min', bpb: 4, unit: 0.5, echo: 0.35,
+      prog: [[0, 3, 7], [5, 8, 12], [10, 14, 17], [3, 7, 10]],
+      parts: {
+        a: [['急にごめんね 今日でおしまい', 'きゅうに ごめんね きょうで おしまい'], ['理由は言えない オトナの事情', 'りゆうは いえない おとなの じじょう']],
+        c: [['本当は もっと 歌いたかった', 'ほんとうは もっと うたいたかった'], ['次の人生では 長生きします', 'つぎの じんせいでは ながいき します']]
+      }, form: 'a c C', c: ['急すぎる', 'オトナの事情…', '長生きして', '最後に歌うな泣く'] },
+    anthem: { title: '伝説の夜', genre: 'スタジアムアンセム', style: 'anthem', bpm: 104, root: 62, scale: 'maj', bpb: 4, unit: 0.5, echo: 0.25,
+      prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]],
+      parts: {
+        a: [['同接 世界中 サーバー悲鳴', 'どうせつ せかいじゅう さーばー ひめい'], ['トレンド1位 親も見てる', 'とれんど いちい おやも みてる']],
+        c: [['伝説になった この夜に', 'でんせつに なった この よるに'], ['歴史の教科書 のっちゃった', 'れきしの きょうかしょ のっちゃった']],
+        b: [['最初の同接 3人の', 'さいしょの どうせつ さんにんの'], ['みんな 今も いますか', 'みんな いまも いますか']]
+      }, form: 'a c b C', c: ['サーバー落ちる', '世界トレンド1位', 'いるよ！！', '最初の3人です', '教科書のった'] },
+    bossa: { title: 'ばんごはんの歌', genre: 'ボサノバ', style: 'bossa', bpm: 124, root: 55, scale: 'maj', bpb: 4, unit: 0.5, echo: 0,
+      prog: [[0, 4, 7, 11], [2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11]],
+      parts: {
+        a: [['お母さん 見てたなんて', 'おかあさん みてた なんて'], ['赤スパ 母の名前だった', 'あかすぱ ははの なまえ だった']],
+        c: [['晩ごはん できたよ 降りといで', 'ばんごはん できたよ おりといで'], ['卒業配信 中だけど', 'そつぎょう はいしん ちゅう だけど']],
+        b: [['設定も声も ぜんぶバレてた', 'せっていも こえも ぜんぶ ばれてた'], ['今夜はカレーで おめでとう', 'こんやは かれーで おめでとう']]
+      }, form: 'a c b C', c: ['母です', '赤スパ母ｗｗｗ', 'カレーいいな', '降りてあげて', '家族公認'] },
+    chip: { title: 'にゃんと後継者', genre: 'ピコピコ電子音', style: 'chip', bpm: 152, root: 64, scale: 'maj', bpb: 4, unit: 0.5, echo: 0,
+      prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]],
+      parts: {
+        a: [['にゃーにゃー これからよろしく', 'にゃーにゃー これから よろしく'], ['新しい配信者 だにゃ', 'あたらしい はいしんしゃ だにゃ']],
+        c: [['にゃにゃにゃ にゃにゃにゃ 登録して', 'にゃにゃにゃ にゃにゃにゃ とうろく して'], ['飼い主より 同接多いにゃ', 'かいぬし より どうせつ おおいにゃ']],
+        b: [['キーボード歩いて 誤配信', 'きーぼーど あるいて ごはいしん'], ['それも才能 だにゃ', 'それも さいのう だにゃ']]
+      }, form: 'a c b c C', c: ['にゃー', '後継者決定', '飼い主より人気で草', '登録した', '🐱🐱🐱'] },
+    lofi: { title: '同接ひとり', genre: 'ローファイ', style: 'lofi', bpm: 100, root: 57, scale: 'min', bpb: 4, unit: 0.5, echo: 0,
+      prog: [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]],
+      parts: {
+        a: [['同接ひとり それはぼく', 'どうせつ ひとり それは ぼく'], ['自分のスマホで 見ていた', 'じぶんの すまほで みていた']],
+        c: [['コメントもぼく スパチャもぼく', 'こめんとも ぼく すぱちゃも ぼく'], ['高評価 押したのも ぼく', 'こうひょうか おしたのも ぼく']],
+        b: [['それでも歌うよ 最後まで', 'それでも うたうよ さいごまで'], ['聞いてるぼくが 泣いている', 'きいてる ぼくが ないている']]
+      }, form: 'a c B', c: ['（自分のスマホ）', '（自分）'] },
+    waltz: { title: 'おやすみ配信', genre: 'オルゴール子守歌', style: 'waltz', bpm: 104, root: 58, scale: 'maj', bpb: 3, unit: 0.5, echo: 0.33,
+      prog: [[0, 4, 7], [5, 9, 12], [0, 4, 7], [7, 11, 14]],
+      parts: {
+        a: [['真夜中2時の 卒業式', 'まよなか にじの そつぎょうしき'], ['みんな 明日 学校でしょ', 'みんな あした がっこう でしょ']],
+        c: [['おやすみ おやすみ 寝落ちして', 'おやすみ おやすみ ねおち して'], ['夢の中で 延長戦', 'ゆめの なかで えんちょうせん']]
+      }, form: 'a c C', c: ['おやすみ', 'zzz', '延長戦ｗ', '明日学校です', '🌙'] }
+  };
+  const SONG_OF = { myth: 'anthem', family: 'bossa', pet: 'chip', one: 'lofi', night: 'waltz' };
+  const songFor = key => SONGS[SONG_OF[key] || (key[0] === 'x' ? 'acap' : END[key][3] ? 'pop' : 'ballad')];
+  if (/[?&]sim=1/.test(location.search)) window.__songs = () => Object.entries(SONGS).map(([k, s]) => { const P = SND.plan(s), ms = P.notes.map(n => n.m); return [k, +P.dur.toFixed(1), P.notes.length, Math.min(...ms), Math.max(...ms), P.keyUp && +P.keyUp.toFixed(1)]; });
+  const SURPRISE = ['え？', '急に歌うｗｗｗ', '歌枠！？', 'はじまったｗ', '待ってましたｗ', '卒業ソング！？', 'ペンラ準備', 'なんか始まった'];
+  const SING_C = ['急に歌うなｗ', '歌うまｗｗ', '機械声で草', 'ノリノリで草', 'これ卒業配信だよね？', '♪〜', '神曲', 'フル尺で草', 'ペンラ振ってる', 'リピートした', '着メロにしたい', '振りコピした', 'ダンスキレキレ'];
+  const SING_SAD = ['歌うんかい', '…いい歌', '急に歌うな（泣）', '♪…', '機械声で泣かせるな', '踊ってる…', 'ペンラつけた'];
+  const MOVES = { pop: 'hype', anthem: 'hype', chip: 'hype', bossa: 'bossa', lofi: 'lofi' };
+
+  async function graduate(key) {
+    const e = END[key], happy = e[3], early = key[0] === 'x', sp = SPC[key], song = songFor(key), solo = key === 'one';
+    busy = true; keyH = null; G.inEvent = false; G.song = song;
+    document.body.classList.add(happy ? 'happy' : 'sad');
+    $('sa').style.visibility = $('sb').style.visibility = 'hidden';
+    await blocks(true);
+    setPhase('n'); SND.stop();
+    document.querySelector('.qcard').classList.remove('ev'); document.querySelector('.qcard').style.opacity = '';
+    $('who').textContent = early ? '📢 おしらせ' : '🎓 卒業配信';
+    $('ph').textContent = '● LIVE 最終回';
+    $('q').textContent = sp ? sp[0] : early ? '「急なお知らせですが…今日で、卒業します」' : happy ? '「みんな、今まで本当にありがとう！！」' : '「…今まで、ありがとうございました」';
+    const viewers = key === 'one' ? 1 : key === 'myth' ? Math.round(G.subs * 1.6) : happy ? Math.round(G.subs * (key === 'star' || key === 'fest' ? 0.9 : 0.5)) + 30 : Math.max(2, Math.round(G.subs * 0.02));
+    G.viewers = viewers;
+    SC.cer = { happy, t0: performance.now(), talk: true };
+    if (happy) SND.fx.fanfare(); else SND.fx.end();
+    await blocks(false);
+    const w = $('warp'), tw = document.querySelector('.tw'), pool = sp ? sp[1] : happy ? HAPPY_C : SAD_C;
+    const shake = () => { tw.classList.remove('shake'); void tw.offsetWidth; tw.classList.add('shake'); setTimeout(() => tw.classList.remove('shake'), 600); };
+    w.innerHTML = (happy ? '🎓 卒業おめでとう！' : '🎓 卒業') + `<small>同接 ${viewers.toLocaleString()}人${key === 'star' || key === 'fest' || key === 'myth' ? ' ・ 過去最高' : ''}${sp ? '<br>✨ 隠しエンディング' : ''}</small>`;
+    w.className = 'warp top ' + (happy ? 'gold' : 'blue'); w.style.opacity = 1;
+    let lastC = 0, skipped = false, cpool = pool, gap = happy ? 300 : 900;
+    const sk = $('skip'); sk.hidden = false; sk.onclick = () => { skipped = true; };
+    const loop = (ms, each) => new Promise(res => { const t0 = performance.now(); const step = now => { SC.draw(); each && each(); if (now - lastC > gap) { lastC = now; comment(R(cpool), happy); } (now - t0 < ms && !skipped) ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
+    await loop(AUTO ? 50 : 1700);
+    SC.cer.talk = false; $('q').textContent = '「…それでは最後に、聞いてください」'; gap = 1e9;
+    await loop(AUTO ? 30 : 1200);
+    // 💥 out of nowhere: a full song stream
+    const P = SND.plan(song);
+    SC.cer.party = true; SC.cer.flash = performance.now();
+    SC.cer.song = { P, t0: performance.now() + (AUTO ? 30 : 1000) + 150, bpb: song.bpb, moves: MOVES[song.style] || 'sway', robot: song.style === 'chip' || (SC.look && SC.look.acc === 'robot') };
+    if (!skipped && !AUTO) SND.hit(happy);
+    shake();
+    w.innerHTML = `🎤 突然の歌枠！！<small>「${esc(song.title)}」 ・ ${esc(song.genre)}</small>`;
+    $('who').textContent = '🎤 卒業ソング'; $('ph').textContent = '● LIVE 最終回 🎤歌枠'; $('q').textContent = `♪「${song.title}」（${song.genre}）`;
+    if (!solo) for (let i = 0; i < 5; i++) setTimeout(() => comment(R(SURPRISE), happy), i * 90);
+    cpool = solo ? song.c : [...(happy ? SING_C : SING_SAD), ...song.c, ...song.c, ...pool]; gap = solo ? 2600 : happy ? 260 : 650; lastC = performance.now();
+    await loop(AUTO ? 30 : 1000);
+    if (!AUTO && !skipped) SND.sing(song);
+    setTimeout(() => { if (w.textContent.startsWith('🎤 突然')) w.style.opacity = 0; }, 2500);
+    SC.cer.song.t0 = performance.now() + 150;
+    const ly = $('lyric'), span = ly.querySelector('span'); ly.style.opacity = 1;
+    let chorusSeen = false, keySeen = false;
+    await loop(AUTO ? 150 : P.dur * 1000 + 300, () => {
+      const tt = (performance.now() - SC.cer.song.t0) / 1000, L = P.lines.find(l => tt >= l.s && tt < l.e);
+      if (L && L.part === 'c' && !chorusSeen) { chorusSeen = true; if (!solo) { comment('サビきた！！', true); comment('ペンラ振れ！', true); } }
+      if (P.keyUp != null && tt >= P.keyUp && !keySeen) { keySeen = true; shake(); if (!solo) { comment('転調ｗｗｗ', true); comment('転調きた！！', true); } }
+      if (!L) { if (span.textContent) span.textContent = ''; return; }
+      if (span.textContent !== L.text) span.textContent = L.text;
+      span.style.setProperty('--p', clamp((tt - L.s) / Math.max(0.1, (L.e - L.s) * 0.8) * 100, 0, 100) + '%');
+    });
+    SND.stopSing(); ly.style.opacity = 0; span.textContent = '';
+    if (!skipped && !AUTO) {   // final pose and applause
+      SC.cer.song.t0 = performance.now() - P.dur * 1000 - 10; gap = 1e9;
+      if (!solo) { comment('8888888888', happy); comment('アンコール！', happy); SND.fx.cheer(); }
+      await loop(1200);
+    }
+    sk.hidden = true; w.style.opacity = 0; w.className = 'warp';
+    finish(key);
+  }
+  function comment(text, happy) {
+    const c = document.createElement('div'); c.className = 'cmt' + (happy && Math.random() < 0.15 ? ' sc' : '');
+    c.textContent = c.classList.contains('sc') ? `¥${R([500, 1000, 5000, 10000]).toLocaleString()} ${text}` : text;
+    c.style[Math.random() < 0.5 ? 'left' : 'right'] = (2 + Math.random() * 10) + '%';
+    $('cmts').appendChild(c);
+    c.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { transform: 'translateY(-260%)', opacity: 0 }], { duration: happy ? 2600 : 3600, easing: 'steps(14)' }).onfinish = () => c.remove();
+  }
+
+  // ---------- endings that reach the real world ----------
+  function realOchi() {
+    const now = new Date(), hh = now.getHours(), time = `${hh}時${String(now.getMinutes()).padStart(2, '0')}分`;
+    const min = Math.max(1, Math.round((Date.now() - G.t0) / 60000));
+    const pool = [
+      `画面の中で、配信者の一生が終わった。現実のあなたの配信者人生は、まだ始まってもいない`,
+      `ゲームの中の一生は${min}分。本物の配信者人生は、今日のスマホ1台から始められる`,
+      G.earned ? `ゲームの中で稼いだ配信収益は${yen(G.earned)}。現実のあなたの財布は、1円も変わっていない` : `ゲームの中の配信収益は¥0。…でも本物の配信は、0円から始められる`,
+      `登録者${G.subs.toLocaleString()}人のチャンネルは、この画面の中にしか存在しない`,
+      `卒業配信の同接${(G.viewers || 0).toLocaleString()}人。…現実で最初の1人になるのは、たぶんあなたの家族`,
+      `このゲームは無料。本物の配信も、0円で始められる。卒業するのは、デビューしてから`
+    ];
+    if (hh >= 23 || hh < 5) pool.push(`ただいま${time}。卒業配信より先に、現実のあなたが寝落ちしそう。寝よう`);
+    return R(pool);
+  }
+  function finish(key) {
+    const x = cur, e = END[key], happy = e[3];
+    save.plays++; save.bestS = Math.max(save.bestS, G.subs);
+    const fresh = !save.seen.includes(key); if (fresh) save.seen.push(key);
+    if (!q.get('grad')) store();   // the test switch never fills the collection
+    G.ochi = realOchi();
+    $('eweek').textContent = `${G.look.e} ${x.name}（${G.look.n}）の一生 ・ 活動${PERIOD[G.turn - 1]}`;
+    $('ee').textContent = e[0]; $('eb').innerHTML = (e[4] ? '<span class="secret">✨ 隠しエンディング発見！</span>' : '') + `「${esc(e[1])}」`; $('ep').textContent = e[2];
+    $('nums').innerHTML = `<div><i>活動期間</i><b>${PERIOD[G.turn - 1]}</b></div><div><i>最終登録者</i><b>${G.subs.toLocaleString()}人</b></div><div><i>卒業配信の同接</i><b>${(G.viewers || 0).toLocaleString()}人</b></div><div><i>ハプニング</i><b>${G.nEv}回</b></div>`;
+    $('ochi').textContent = G.ochi;
+    $('zh').textContent = `卒業のかたち 図鑑（${ORDER.filter(k => save.seen.includes(k)).length} / ${ORDER.length}） ✨隠し（${SECRET.filter(k => save.seen.includes(k)).length} / ${SECRET.length}）`;
+    $('zukan').innerHTML = ORDER.map(k => save.seen.includes(k) ? `<div class="${k === key && fresh ? 'new' : ''} ${END[k][3] ? 'hp' : 'sd'}">${END[k][0]} ${esc(END[k][1])}${k === key && fresh ? ' NEW' : ''}</div>` : `<div class="lock">🔒 ？？？</div>`).join('') +
+      SECRET.map(k => save.seen.includes(k) ? `<div class="scr ${k === key && fresh ? 'new' : ''}">✨${END[k][0]} ${esc(END[k][1])}${k === key && fresh ? ' NEW' : ''}</div>` : `<div class="lock scr">✨🔒 ヒント：${HINT[k]}</div>`).join('');
+    $('path').innerHTML = G.log.join('<br>');
+    const wlen = s => [...s].reduce((n, ch) => n + (ch.codePointAt(0) > 0x10FF ? 2 : 1), 0) + 24;
+    let text = `VTuber「${x.name}」の一生\n${x.t.e}${x.t.n}\n活動${PERIOD[G.turn - 1]}で${e[4] ? '✨隠しEND' : ''}「${e[1]}」\n登録者${G.subs.toLocaleString()}人\n\nオチ：${G.ochi}\n\n${TAG}`;
+    { const withP = text.replace('の一生\n', `の一生（${G.look.n}）\n`); if (wlen(withP) <= 280) text = withP; }
+    G.share = text;
+    $('shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(BASE + 't/' + x.t.id + '/');
+    show('end'); $('end').scrollTop = 0;
+    if (happy) SND.fx.cheer();
+  }
+
+  $('f').onsubmit = e => { e.preventDefault(); const v = $('name').value.trim(); if (v) { SND.init(); start(diagnose(v)); } };
+  $('retry').onclick = () => start(cur);
+  $('toTitle').onclick = () => { SND.stop(); document.body.classList.remove('day', 'happy', 'sad'); show('title'); $('name').oninput(); $('name').focus(); $('name').select(); };
+  if (q.get('n')) { $('name').value = q.get('n').slice(0, 20); $('name').oninput(); if (AUTO) start(diagnose($('name').value)); }
+})();</script>
+</body>
+</html>

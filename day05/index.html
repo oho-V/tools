@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配信シーンパック｜待機・休憩・終了画面をURLを貼るだけで・無料・登録なし</title>
+<meta name="description" content="OBS用の待機・休憩・終了画面。6テーマ×アニメ13種、カウントダウン付き。文字・色・配置も自由。URLをOBSに貼るだけ。無料・登録なし。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="配信シーンパック｜待機・休憩・終了画面が無料で">
+<meta property="og:description" content="OBS用の待機・休憩・終了画面。6テーマ×アニメ13種、カウントダウン付き。文字・色・配置も自由。URLを貼るだけ。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day05/ogp.png">
+<meta property="og:url" content="https://oho-v.github.io/tools/day05/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #f6f7fb; --card: #fff; --text: #1f2330; --muted: #646b7d; --line: #dfe2ea; --accent: #e8508f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif; line-height: 1.6; }
+  header { text-align: center; padding: 24px 16px 4px; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card + .card { margin-top: 16px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-family: inherit; }
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .themes button { border: 2px solid transparent; border-radius: 10px; padding: 0; cursor: pointer; overflow: hidden; background: none; font-family: inherit; }
+  .themes button.on { border-color: var(--accent); }
+  .themes .sw { height: 44px; }
+  .themes .nm { font-size: 13px; font-weight: 700; padding: 3px 0; background: #fff; color: var(--text); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font-size: 14px; font-family: inherit; }
+  .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .preview { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+  .preview iframe { width: 100%; height: 100%; border: 0; }
+  .urlrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .urlrow b { width: 64px; font-size: 14px; }
+  .urlrow input { flex: 1; font-family: Consolas, monospace; font-size: 12px; }
+  .btn { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+  .small { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  ol { margin: 0; padding-left: 20px; } li { margin-bottom: 4px; }
+  .pick { display: flex; gap: 8px; }
+  .btn.sub { background: #eceef5; color: var(--text); font-weight: 400; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .check input { width: auto; }
+  .check label { margin: 0; color: var(--text); font-size: 14px; }
+  input[type=range] { padding: 0; border: 0; }
+  input[type=color] { width: 56px; height: 34px; padding: 2px; }
+  .colors { display: flex; gap: 16px; }
+  .off { display: none; }
+  select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-family: inherit; background: #fff; }
+  .row2 { display: flex; gap: 12px; } .row2 > div { flex: 1; min-width: 0; }
+  .dice {
+    width: 100%; padding: 11px; border: 0; border-radius: 10px; cursor: pointer; font-size: 15px; font-weight: 700; color: #fff; font-family: inherit;
+    background: linear-gradient(90deg, #ff6aa2, #8a6bff, #3fc5ff);
+  }
+  .replay { margin-top: 8px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .btnrow .btn { font-size: 13px; padding: 7px 10px; }
+  .props { margin-top: 12px; padding: 12px; border: 2px solid #3fc5ff; border-radius: 10px; background: #f4fbff; }
+  .pkind { font-weight: 700; color: #1b7fae; }
+  textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-family: inherit; resize: vertical; }
+  .row2 .check { margin-top: 30px; }
+  .snd { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: #fbfbfe; }
+  .sndhead { font-weight: 700; margin-bottom: 6px; }
+  .scs, .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .scs .check, .opts .check { margin-top: 2px; }
+  .secbox { display: flex; align-items: center; gap: 4px; max-width: 110px; }
+  .secbox span { font-size: 13px; }
+  .pvmsg { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #fff4e5; border: 1px solid #ffc977; color: #7a4a00; font-size: 13px; white-space: pre-line; }
+  .zipwarn { max-width: 1140px; margin: 12px auto 0; padding: 12px 16px; border-radius: 10px; background: #ffe8ec; border: 2px solid #ff7f9a; color: #8a1030; font-weight: 700; }
+  .topbar { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .collist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+  .collist:empty::before { content: 'まだ保存したデザインはありません。上で名前を付けて「保存」を押してください。'; font-size: 13px; color: var(--muted); grid-column: 1 / -1; }
+  .citem { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .citem.cur { border: 2px solid var(--accent); }
+  .citem .cthumb { height: 64px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; padding: 0 10px; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,0.35); color: #fff; }
+  .citem .cbody { padding: 8px 10px; }
+  .citem .cname { font-weight: 700; word-break: break-all; }
+  .citem .cinfo { font-size: 11px; color: var(--muted); }
+  .citem .cbtns { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .citem .cbtns .btn { font-size: 12px; padding: 5px 8px; }
+  .brand { position: absolute; top: 10px; right: 14px; font-size: 12px; opacity: 0.6; } .brand a { color: inherit; text-decoration: none; }
+  .webnote { max-width: 1140px; margin: 12px auto 0; padding: 10px 16px; border-radius: 10px; background: #eef4ff; border: 1px solid #b9cdf5; color: #23406e; font-size: 14px; text-align: center; }
+  .webnote a { color: #1d5fd1; font-weight: 700; }
+  .sitefoot { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 16px 30px; line-height: 1.8; } .sitefoot a { color: inherit; }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { box-shadow: 0 0 0 4px rgba(232,80,143,0.6); } to { box-shadow: 0 0 0 0 rgba(232,80,143,0); } }
+</style>
+</head>
+<body>
+<div class="brand"><a href="../">#毎日配信ツール</a></div>
+<header>
+  <h1>配信シーンパック</h1>
+  <p>テーマと文字を選んで、出てきたURLをOBSに貼るだけ。待機・休憩・終了の3画面がそろいます。</p>
+  <div class="topbar">
+    <button class="btn" type="button" id="goSave">💾 コレクションに保存</button>
+    <button class="btn sub" type="button" id="resetAll">↺ 初期値に戻す</button>
+  </div>
+</header>
+<p class="webnote" id="webnote">このページのままで使えます。<b>パソコンの中の画像・動画・音</b>を使いたいときは、<a href="scene-pack.zip" download>ZIP版（無料・同じ機能）</a>をダウンロードして、中の「設定ツール.html」を開いてください。</p>
+<main>
+  <div>
+    <section class="card" id="collection">
+      <h2>★ マイコレクション <span class="small">作ったデザインを保存して、いつでも呼び出せます</span></h2>
+      <div class="pick">
+        <input id="colName" maxlength="40" placeholder="名前（例：雑談用・ゲーム配信用）">
+        <button class="btn" type="button" id="colSave">保存</button>
+      </div>
+      <div id="colMsg" class="small"></div>
+      <div id="colList" class="collist"></div>
+      <div class="btnrow">
+        <button class="btn sub" type="button" id="colExport">📤 ファイルに書き出す（バックアップ）</button>
+        <button class="btn sub" type="button" id="colImport">📥 ファイルから読み込む</button>
+        <input type="file" id="colImportFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="small">※ コレクションはこのパソコンのブラウザの中に保存されます。ブラウザのデータを消すと消えるので、ときどき「書き出す」でバックアップしておくと安心です。別のパソコンへ移すときも「書き出す」→「読み込む」でOK。</p>
+    </section>
+    <section class="card">
+      <h2>1. テーマ</h2>
+      <div class="themes" id="themes"></div>
+    </section>
+    <section class="card">
+      <h2>2. 文字</h2>
+      <label for="name">配信者名</label>
+      <input id="name" maxlength="30" placeholder="例：さくらもち">
+      <label for="sns">SNS・ハッシュタグなど</label>
+      <input id="sns" maxlength="40" placeholder="例：@sakuramochi / #さくら配信">
+      <label for="title">配信タイトル（待機・休憩画面に表示）</label>
+      <input id="title" maxlength="50" placeholder="例：初見さん歓迎！雑談しよう">
+      <label for="ticker">下に流れる文字（空なら表示なし）</label>
+      <input id="ticker" maxlength="120" placeholder="例：コメント大歓迎！ / 高評価・チャンネル登録よろしくね">
+      <label for="min-start">待機画面のカウントダウン（分・0で非表示）</label>
+      <input id="min-start" type="number" min="0" value="5">
+      <label for="min-brb">休憩画面のカウントダウン（分・0で非表示）</label>
+      <input id="min-brb" type="number" min="0" value="5">
+      <label>メッセージを変える（空なら標準の文）</label>
+      <input id="msg-start" maxlength="30" placeholder="待機：まもなく配信開始">
+      <input id="msg-brb" maxlength="30" placeholder="休憩：ちょっと休憩中…" style="margin-top:6px">
+      <input id="msg-end" maxlength="30" placeholder="終了：ご視聴ありがとうございました！" style="margin-top:6px">
+    </section>
+
+    <section class="card">
+      <h2>3. 自分の素材で変える <span class="small">（使わなければテーマのまま）</span></h2>
+
+      <label for="bg">背景の画像・動画</label>
+      <div class="pick">
+        <input id="bg" placeholder="例：haikei.png">
+        <button class="btn sub" type="button" id="bgpick">選ぶ</button>
+        <input type="file" id="bgfile" accept="image/*,video/mp4,video/webm" hidden>
+      </div>
+      <p class="small">先に、このフォルダの中の <b>my-files</b> フォルダへ画像・動画を入れてから「選ぶ」を押してください。png / jpg / gif / webp / mp4 / webm が使えます。ネット上の画像URL（https://〜）もOK。</p>
+      <div class="check"><input type="checkbox" id="bgfx"><label for="bgfx">背景の上にテーマのアニメ（花びら・雪など）も重ねる</label></div>
+      <label for="dim">背景を暗くする（文字を読みやすく）：<span id="dimv">0</span>%</label>
+      <input type="range" id="dim" min="0" max="80" step="5" value="0">
+
+      <label for="font">フォント（パソコンに入っているフォント名）</label>
+      <div class="pick">
+        <input id="font" list="fontlist" placeholder="例：メイリオ、游明朝、持っている好きなフォント">
+        <button class="btn sub" type="button" id="fontfind">探す</button>
+      </div>
+      <datalist id="fontlist"></datalist>
+      <p class="small" id="fontmsg">「探す」を押すと、パソコンに入っているフォントから選べます（ブラウザが許可を聞いてきたら「許可」）。自分で買ったフォントも、パソコンにインストールしてあれば使えます。</p>
+
+      <div class="check"><input type="checkbox" id="usecolor"><label for="usecolor">色を自分で決める</label></div>
+      <div class="colors" id="colors">
+        <div><label for="tc">文字の色</label><input type="color" id="tc" value="#ffffff"></div>
+        <div><label for="ac">強調の色（タイマー・ラベル）</label><input type="color" id="ac" value="#ff5c9a"></div>
+      </div>
+      <div class="check"><input type="checkbox" id="usecard"><label for="usecard">真ん中のカードの濃さを変える</label></div>
+      <div id="cardbox">
+        <label for="cardop">カードの濃さ：<span id="cardv">50</span>%（0で透明）</label>
+        <input type="range" id="cardop" min="0" max="100" step="5" value="50">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. アニメーション</h2>
+      <button class="dice" type="button" id="dice">🎲 アニメをおまかせで組み合わせる</button>
+
+      <label for="fx1">背景のエフェクト</label>
+      <select id="fx1">
+        <option value="theme">テーマのまま</option>
+        <option value="none">なし</option>
+        <option value="petals">🌸 桜の花びら</option>
+        <option value="stars">✨ 星空・流れ星</option>
+        <option value="grid">🌆 ネオングリッド</option>
+        <option value="bubbles">🫧 カラフルなシャボン玉</option>
+        <option value="rings">○ 透明な泡</option>
+        <option value="snow">❄ 雪</option>
+        <option value="hearts">💗 ハート</option>
+        <option value="confetti">🎉 紙吹雪</option>
+        <option value="sparkle">💫 キラキラ</option>
+        <option value="leaves">🍁 紅葉</option>
+        <option value="notes">🎵 音符</option>
+        <option value="fireflies">🌟 ホタルの光</option>
+        <option value="rain">☔ 雨</option>
+      </select>
+      <label for="fx2">さらに重ねるエフェクト</label>
+      <select id="fx2"></select>
+
+      <div class="row2">
+        <div>
+          <label for="amt">エフェクトの量</label>
+          <select id="amt"><option value="0.5">少なめ</option><option value="1" selected>ふつう</option><option value="2">多め</option></select>
+        </div>
+        <div>
+          <label for="spd">エフェクトの速さ</label>
+          <select id="spd"><option value="0.5">ゆっくり</option><option value="1" selected>ふつう</option><option value="2">速い</option></select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="in">カードの登場</label>
+          <select id="in">
+            <option value="none">なし</option>
+            <option value="fade" selected>ふわっと</option>
+            <option value="slide">下からスッ</option>
+            <option value="pop">ポンッ</option>
+            <option value="zoom">ズームイン</option>
+            <option value="drop">上から落ちてくる</option>
+          </select>
+        </div>
+        <div>
+          <label for="idle">カードのいつもの動き</label>
+          <select id="idle">
+            <option value="none">なし</option>
+            <option value="float">ふわふわ</option>
+            <option value="swing">ゆらゆら</option>
+            <option value="beat">ドキドキ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="textfx">メッセージの文字</label>
+          <select id="textfx">
+            <option value="none">なし</option>
+            <option value="wave">なみなみ</option>
+            <option value="jump">ぴょんぴょん</option>
+            <option value="type">1文字ずつ出る</option>
+            <option value="rainbow">レインボー</option>
+          </select>
+        </div>
+        <div>
+          <label for="endfx">タイマーが0になったら</label>
+          <select id="endfx">
+            <option value="pulse">ドクドク</option>
+            <option value="shake">ぶるぶる</option>
+            <option value="blink">点滅</option>
+            <option value="none">なし</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>5. BGM・効果音 <span class="small">（自分で用意した音を、好きなタイミングで流す）</span></h2>
+      <p class="small">先に、音のファイル（mp3 / m4a / ogg / wav）を <b>my-files</b> フォルダに入れてから「選ぶ」を押してください。最大8つまで追加できます。</p>
+      <div id="sndList"></div>
+      <button class="btn sub" type="button" id="sndAdd" style="margin-top:10px">＋ 音を追加</button>
+      <div class="check"><input type="checkbox" id="sndprev"><label for="sndprev">プレビューでも音を鳴らす（ふだんは無音でプレビューします）</label></div>
+      <p class="small">※ 使う音は、配信で使ってよいもの（購入したBGMの利用規約を確認してください）だけにしてください。クレジット表記が必要な素材は、配信の概要欄などに書きましょう。</p>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2>6. プレビュー</h2>
+      <div class="tabs" id="tabs">
+        <button data-s="start" class="on">待機画面</button>
+        <button data-s="brb">休憩画面</button>
+        <button data-s="end">終了画面</button>
+      </div>
+      <div class="preview"><iframe id="view" title="プレビュー"></iframe></div>
+      <div id="pvmsg" class="pvmsg off"></div>
+      <button class="btn sub replay" type="button" id="replay">▶ 登場アニメをもう一度見る</button>
+    </section>
+    <section class="card">
+      <h2>7. レイアウト編集 <span class="small">枠や文字を動かす・自分の画像に変える・追加する</span></h2>
+      <button class="dice" type="button" id="editToggle">✏ 配置を自由に編集する</button>
+      <div id="edtools" class="off">
+        <p class="small">プレビューの中で<b>ドラッグして移動</b>、右下の<b>青い■をドラッグして大きさ変更</b>。矢印キーで1px（Shift＋矢印で10px）動かせます。Deleteキーで消せます。画面の真ん中に近づくとピンクの線が出て、ピタッとそろいます。<br>※ 画像は先に <b>my-files</b> フォルダへ入れてから選んでください。</p>
+        <div class="btnrow">
+          <button class="btn sub" type="button" id="addText">＋ テキストを追加</button>
+          <button class="btn sub" type="button" id="addImg">＋ 画像・スタンプを追加</button>
+          <button class="btn sub" type="button" id="boxImg">🖼 枠（カード）を自分の画像に</button>
+          <input type="file" id="addImgFile" accept="image/*" hidden>
+          <input type="file" id="boxImgFile" accept="image/*" hidden>
+        </div>
+        <div id="props" class="props off">
+          <div class="pkind" id="pkind"></div>
+          <div id="p-text">
+            <label for="pt">文字</label>
+            <textarea id="pt" rows="2"></textarea>
+            <div class="row2">
+              <div><label for="pfs">文字の大きさ</label><input type="number" id="pfs" min="10" max="400"></div>
+              <div><label for="pc">文字の色</label><input type="color" id="pc"></div>
+            </div>
+            <div class="row2">
+              <div class="check"><input type="checkbox" id="pb"><label for="pb">太字</label></div>
+              <div class="check"><input type="checkbox" id="polon"><label for="polon">フチ</label><input type="color" id="pol" value="#000000"></div>
+              <div class="check"><input type="checkbox" id="pbgon"><label for="pbgon">背景</label><input type="color" id="pbg" value="#ffffff"></div>
+            </div>
+            <label for="pf">フォント（空ならパック全体と同じ）</label>
+            <input id="pf" list="fontlist" placeholder="パソコンに入っているフォント名">
+          </div>
+          <div id="p-scale"><label for="ps">大きさ：<span id="psv"></span>倍</label><input type="range" id="ps" min="0.2" max="4" step="0.05"></div>
+          <div id="p-rot"><label for="pr">回転：<span id="prv"></span>°</label><input type="range" id="pr" min="-45" max="45" step="1"></div>
+          <div class="btnrow">
+            <button class="btn sub" type="button" id="pfront">前面へ</button>
+            <button class="btn sub" type="button" id="pback">背面へ</button>
+            <button class="btn sub" type="button" id="pfull">画面いっぱいにする</button>
+            <button class="btn sub" type="button" id="pnoimg">テーマの枠に戻す</button>
+            <button class="btn sub" type="button" id="pdel">消す</button>
+          </div>
+        </div>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn sub" type="button" id="showAll">消した文字・枠を戻す</button>
+          <button class="btn sub" type="button" id="copyLay">この配置を3画面すべてに使う</button>
+          <button class="btn sub" type="button" id="resetLay">この画面の配置を最初に戻す</button>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>8. OBSに貼るURL</h2>
+      <div class="urlrow"><b>待機</b><input id="u-start" readonly><button class="btn" data-copy="u-start">コピー</button></div>
+      <div class="urlrow"><b>休憩</b><input id="u-brb" readonly><button class="btn" data-copy="u-brb">コピー</button></div>
+      <div class="urlrow"><b>終了</b><input id="u-end" readonly><button class="btn" data-copy="u-end">コピー</button></div>
+      <p class="small">※ URLにはこのフォルダの場所が入っています。フォルダを移動したら、もう一度ここでコピーし直してください。</p>
+    </section>
+    <section class="card">
+      <h2>OBSでの使い方</h2>
+      <ol>
+        <li>OBSで、待機・休憩・終了それぞれの「シーン」を作る</li>
+        <li>各シーンの「ソース」で ＋ →「ブラウザ」を追加</li>
+        <li>「ローカルファイル」のチェックは<b>外したまま</b>、URL欄に上のURLを貼る</li>
+        <li>幅 <b>1920</b>・高さ <b>1080</b> にしてOK</li>
+        <li>カウントダウンはシーンを表示した時からではなく、ソースが読み込まれた時から始まります。始め直すときはソースのプロパティで「現在のページを再読み込み」を押すか、「シーンがアクティブになったときにブラウザの表示を更新」にチェックを入れてください</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const THEMES = [
+    ['sakura', 'さくら', 'linear-gradient(135deg,#ffd6e7,#e6d4ff)'],
+    ['night',  'ほしぞら', 'linear-gradient(135deg,#0b1030,#2a1b5c)'],
+    ['neon',   'ネオン', 'linear-gradient(135deg,#12002b,#ff3ec8)'],
+    ['pop',    'ポップ', 'linear-gradient(135deg,#fff3a8,#ff8a5c)'],
+    ['mint',   'ミント', 'linear-gradient(135deg,#c9f7ea,#bfe3ff)'],
+    ['snow',   'ゆき', 'linear-gradient(135deg,#0f2a4a,#9cc8f0)']
+  ];
+  const FIELDS = ['name', 'sns', 'title', 'ticker', 'min-start', 'min-brb', 'msg-start', 'msg-brb', 'msg-end',
+    'bg', 'bgfx', 'dim', 'font', 'usecolor', 'tc', 'ac', 'usecard', 'cardop',
+    'fx1', 'fx2', 'amt', 'spd', 'in', 'idle', 'textfx', 'endfx'];
+  const THEME_FX = { sakura: 'petals', night: 'stars', neon: 'grid', pop: 'bubbles', mint: 'rings', snow: 'snow' };
+
+  // second effect menu = same list without "theme"
+  [...$('fx1').options].forEach(o => {
+    if (o.value === 'theme') return;
+    const c = o.cloneNode(true);
+    if (c.value === 'none') c.textContent = '重ねない';
+    $('fx2').appendChild(c);
+  });
+  const val = el => (el.type === 'checkbox' ? el.checked : el.value);
+  const setVal = (el, v) => { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
+  const STORE = 'scenepack-v1';
+  let theme = 'sakura', view = 'start';
+
+  THEMES.forEach(([k, n, g]) => {
+    const b = document.createElement('button');
+    b.dataset.t = k;
+    b.innerHTML = `<div class="sw" style="background:${g}"></div><div class="nm">${n}</div>`;
+    b.onclick = () => { theme = k; update(); };
+    $('themes').appendChild(b);
+  });
+
+  const base = new URL('scene.html', location.href).href;
+
+  // ---- preview health: say WHY when the preview can't be shown, instead of a black box ----
+  const pvWarn = new Set();
+  let readyAt = 0, loadAt = 0;
+  function showPv() {
+    const el = document.getElementById('pvmsg');
+    el.textContent = [...pvWarn].join('\n');
+    el.classList.toggle('off', !pvWarn.size);
+  }
+  function setView(u) { pvWarn.clear(); showPv(); document.getElementById('view').src = u; }
+  addEventListener('message', e => {
+    const m = e.data;
+    if (!m || m.src !== 'scenepack') return;
+    if (m.type === 'ready') readyAt = Date.now();
+    if (m.type === 'bgfail' || m.type === 'warn') { pvWarn.add('⚠ ' + m.text); showPv(); }
+  });
+  document.getElementById('view').addEventListener('load', () => {
+    // the scene says "ready" while it loads, i.e. after the previous load finished
+    const prev = loadAt;
+    loadAt = Date.now();
+    setTimeout(() => {
+      if (readyAt > prev) return;
+      pvWarn.add('⚠ プレビューを表示できませんでした。\n' +
+        '・ZIPを開いたまま使っていませんか？ ZIPを右クリック →「すべて展開」してから、展開したフォルダの「設定ツール.html」を開いてください。\n' +
+        '・「scene.html」が「設定ツール.html」と同じフォルダにあるか確認してください。');
+      showPv();
+    }, 2500);
+  });
+  // opened straight from inside a ZIP (Windows copies just this one file to a temp folder)
+  if (location.protocol === 'file:' && /\/(AppData\/Local\/)?Temp\/|\.zip\//i.test(decodeURIComponent(location.pathname))) {
+    const z = document.createElement('div');
+    z.className = 'zipwarn';
+    z.textContent = '⚠ ZIPの中から直接開いているようです。このままではプレビューが表示されず、URLも正しく作れません。ZIPを右クリック →「すべて展開」して、展開したフォルダの中の「設定ツール.html」を開いてください。';
+    document.querySelector('header').after(z);
+  }
+  let layouts = { start: '', brb: '', end: '' };
+  let sounds = [];   // BGM / sound effects: {f, sc:{start,brb,end}, t, s, v, l, fi, fo, x}
+  let editMode = false;
+  function url(scene) {
+    const p = new URLSearchParams({ scene, theme });
+    const add = (k, id) => { const v = $(id).value.trim(); if (v) p.set(k, v); };
+    add('name', 'name'); add('sns', 'sns'); add('ticker', 'ticker');
+    if (scene !== 'end') { add('title', 'title'); p.set('min', $('min-' + scene).value || '0'); }
+    add('msg', 'msg-' + scene);
+    // own assets
+    if ($('bg').value.trim()) { add('bg', 'bg'); if ($('bgfx').checked) p.set('bgfx', '1'); }
+    if ($('dim').value !== '0') p.set('dim', $('dim').value);
+    add('font', 'font');
+    if ($('usecolor').checked) { p.set('tc', $('tc').value); p.set('ac', $('ac').value); }
+    if ($('usecard').checked) p.set('cardop', $('cardop').value);
+    // animation
+    const f1 = $('fx1').value, f2 = $('fx2').value;
+    if (f1 !== 'theme' || f2 !== 'none') {
+      const ownBgNoFx = $('bg').value.trim() && !$('bgfx').checked;
+      const first = f1 === 'theme' ? (ownBgNoFx ? 'none' : THEME_FX[theme]) : f1;
+      p.set('fx', [first, f2].filter(v => v && v !== 'none').filter((v, i, a) => a.indexOf(v) === i).join(','));
+    }
+    if ($('amt').value !== '1') p.set('amt', $('amt').value);
+    if ($('spd').value !== '1') p.set('spd', $('spd').value);
+    if ($('in').value !== 'none') p.set('in', $('in').value);
+    if ($('idle').value !== 'none') p.set('idle', $('idle').value);
+    if ($('textfx').value !== 'none') p.set('textfx', $('textfx').value);
+    if (scene !== 'end' && $('endfx').value !== 'pulse') p.set('endfx', $('endfx').value);
+    if (layouts[scene]) p.set('lay', layouts[scene]);   // free layout (made in "7. レイアウト編集")
+    // sounds used on this screen (made in "5. BGM・効果音")
+    const noCount = scene === 'end' || !(parseFloat($('min-' + scene) ? $('min-' + scene).value : 0) > 0);
+    const snd = sounds.filter(s => s.f && s.f.trim() && s.sc && s.sc[scene]
+                                && !(noCount && (s.t === 'left' || s.t === 'zero'))).map(s => {
+      const o = { f: s.f.trim(), t: s.t || 'start', v: s.v == null ? 80 : +s.v };
+      if (s.t === 'delay' || s.t === 'left') o.s = Math.max(0, +s.s || 0);
+      if (s.l) o.l = 1; if (s.fi) o.fi = 1; if (s.fo) o.fo = 1; if (s.x) o.x = 1;
+      return o;
+    });
+    if (snd.length) p.set('snd', b64url(snd));
+    return base + '?' + p.toString();
+  }
+  function b64url(o) {
+    const b = new TextEncoder().encode(JSON.stringify(o));
+    let s = ''; b.forEach(c => { s += String.fromCharCode(c); });
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  const frameUrl = () => url(view) + (editMode ? '&edit=1' : '') + ($('sndprev').checked ? '' : '&mute=1');
+  function refreshUrls() {
+    ['start', 'brb', 'end'].forEach(s => { $('u-' + s).value = url(s); });
+    saveState();
+  }
+  function saveState() {
+    const s = { theme, layouts }; FIELDS.forEach(f => { s[f] = val($(f)); });
+    try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (_) {}
+  }
+
+  let t = null;
+  function update() {
+    document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === theme));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.s === view));
+    $('colors').classList.toggle('off', !$('usecolor').checked);
+    $('cardbox').classList.toggle('off', !$('usecard').checked);
+    $('bgfx').disabled = !$('bg').value.trim();
+    $('dimv').textContent = $('dim').value;
+    $('cardv').textContent = $('cardop').value;
+    refreshUrls();
+    clearTimeout(t);
+    t = setTimeout(() => { setView(frameUrl()); }, 250);
+  }
+
+  // ---- whole-design state (used by reset & collection) ----
+  const getState = () => {
+    const s = { theme, layouts: Object.assign({}, layouts), sounds: JSON.parse(JSON.stringify(sounds)) };
+    FIELDS.forEach(f => { s[f] = val($(f)); }); return s;
+  };
+  const DEFAULTS = getState();   // taken before saved settings are loaded = the initial values
+  function applyState(s) {
+    theme = THEMES.some(x => x[0] === s.theme) ? s.theme : DEFAULTS.theme;
+    FIELDS.forEach(f => setVal($(f), f in s ? s[f] : DEFAULTS[f]));
+    layouts = Object.assign({ start: '', brb: '', end: '' }, s.layouts || {});
+    sounds = Array.isArray(s.sounds) ? JSON.parse(JSON.stringify(s.sounds)) : [];
+    renderSounds();
+  }
+
+  // ================= 5. BGM / sound effects =================
+  function renderSounds() {
+    stopTest();
+    const list = document.getElementById('sndList');
+    list.innerHTML = '';
+    sounds.forEach((s, i) => {
+      const d = document.createElement('div');
+      d.className = 'snd';
+      d.innerHTML = `
+        <div class="sndhead">🎵 音 ${i + 1}</div>
+        <div class="pick"><input data-k="f" placeholder="ファイル名（例：bgm.mp3）"><button class="btn sub" type="button" data-a="pick">選ぶ</button>
+          <input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden></div>
+        <label>使う画面</label>
+        <div class="scs">
+          <span class="check"><input type="checkbox" data-sc="start" id="sc${i}a"><label for="sc${i}a">待機</label></span>
+          <span class="check"><input type="checkbox" data-sc="brb" id="sc${i}b"><label for="sc${i}b">休憩</label></span>
+          <span class="check"><input type="checkbox" data-sc="end" id="sc${i}c"><label for="sc${i}c">終了</label></span>
+        </div>
+        <label>流すタイミング</label>
+        <div class="row2">
+          <div style="flex:3"><select data-k="t">
+            <option value="start">画面が出たらすぐ</option>
+            <option value="delay">画面が出てから ○秒後</option>
+            <option value="left">カウントダウンが 残り○秒 になったら</option>
+            <option value="zero">カウントダウンが 0 になったら</option>
+          </select></div>
+          <div class="secbox"><input type="number" data-k="s" min="0" max="36000" step="1"><span>秒</span></div>
+        </div>
+        <div class="small tnote"></div>
+        <label>音量：<span class="vv"></span></label>
+        <input type="range" data-k="v" min="0" max="100" step="1">
+        <div class="opts">
+          <span class="check"><input type="checkbox" data-k="l" id="l${i}"><label for="l${i}">くり返す（ループ）</label></span>
+          <span class="check"><input type="checkbox" data-k="fi" id="fi${i}"><label for="fi${i}">ふわっと始める</label></span>
+          <span class="check"><input type="checkbox" data-k="fo" id="fo${i}"><label for="fo${i}">鳴ったら他の音を消す</label></span>
+          <span class="check"><input type="checkbox" data-k="x" id="x${i}"><label for="x${i}">カウントダウン0で止める</label></span>
+        </div>
+        <div class="btnrow">
+          <button class="btn sub" type="button" data-a="test">▶ 試聴</button>
+          <button class="btn sub" type="button" data-a="up">↑</button>
+          <button class="btn sub" type="button" data-a="del">削除</button>
+        </div>`;
+      const q = sel => d.querySelector(sel);
+      // fill values
+      q('[data-k=f]').value = s.f || '';
+      d.querySelectorAll('[data-sc]').forEach(c => { c.checked = !!(s.sc && s.sc[c.dataset.sc]); });
+      q('[data-k=t]').value = s.t || 'start';
+      q('[data-k=s]').value = s.s == null ? 10 : s.s;
+      q('[data-k=v]').value = s.v == null ? 80 : s.v;
+      ['l', 'fi', 'fo', 'x'].forEach(k => { q(`[data-k=${k}]`).checked = !!s[k]; });
+      const refresh = () => {
+        const t = s.t || 'start';
+        q('.secbox').style.visibility = (t === 'delay' || t === 'left') ? 'visible' : 'hidden';
+        q('.vv').textContent = (s.v == null ? 80 : s.v) + '%';
+        const countdownScene = s.sc && (s.sc.start || s.sc.brb);
+        q('.tnote').textContent =
+          (t === 'left' || t === 'zero') && !countdownScene ? '※ カウントダウンがあるのは待機・休憩画面だけです。終了画面では鳴りません。' :
+          (t === 'left' || t === 'zero') ? '※ カウントダウンを0分にした画面では鳴りません。' :
+          t === 'zero' ? '' : '';
+        if (t === 'zero') q('[data-k=x]').parentNode.style.display = 'none'; else q('[data-k=x]').parentNode.style.display = '';
+      };
+      refresh();
+      d.addEventListener('input', e => {
+        const el = e.target;
+        if (el.dataset.sc) { s.sc = s.sc || {}; s.sc[el.dataset.sc] = el.checked ? 1 : 0; }
+        else if (el.dataset.k) {
+          const k = el.dataset.k;
+          if (el.type === 'checkbox') s[k] = el.checked ? 1 : 0;
+          else if (k === 's' || k === 'v') s[k] = +el.value || 0;
+          else s[k] = el.value;
+        }
+        refresh(); update();
+      });
+      d.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') d.dispatchEvent(new Event('input')); });
+      const fileIn = q('input[type=file]');
+      fileIn.onchange = () => { const f = fileIn.files[0]; if (f) { s.f = f.name; q('[data-k=f]').value = f.name; update(); } fileIn.value = ''; };
+      d.querySelector('.btnrow').onclick = e => {
+        const a = e.target.dataset && e.target.dataset.a;
+        if (a === 'test') testSound(s, e.target);
+        else if (a === 'del') { if (confirm(`「音 ${i + 1}」を削除しますか？`)) { sounds.splice(i, 1); renderSounds(); update(); } }
+        else if (a === 'up' && i > 0) { sounds.splice(i - 1, 0, sounds.splice(i, 1)[0]); renderSounds(); update(); }
+      };
+      q('[data-a=pick]').onclick = () => fileIn.click();
+      list.appendChild(d);
+    });
+    document.getElementById('sndAdd').disabled = sounds.length >= 8;
+  }
+
+  // try a sound inside the settings tool
+  let testAudio = null, testBtn = null;
+  function stopTest() {
+    if (testAudio) { testAudio.pause(); testAudio = null; }
+    if (testBtn) { testBtn.textContent = '▶ 試聴'; testBtn = null; }
+  }
+  function testSound(s, btn) {
+    const wasMe = testBtn === btn;
+    stopTest();
+    if (wasMe) return;
+    const name = (s.f || '').trim();
+    if (!name) { alert('先にファイルを選んでください。'); return; }
+    const src = /^(https?|file):/i.test(name) ? name : 'my-files/' + name.replace(/^[\\/]+/, '').split(/[\\/]/).map(encodeURIComponent).join('/');
+    const a = new Audio(src);
+    a.volume = Math.min(1, Math.max(0, (s.v == null ? 80 : s.v) / 100));
+    a.onerror = () => { stopTest(); alert(`「${name}」が見つかりません。my-files フォルダに入っているか、ファイル名が合っているか確認してください。`); };
+    a.onended = stopTest;
+    a.play().catch(() => {});
+    testAudio = a; testBtn = btn; btn.textContent = '■ 止める';
+  }
+
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s) applyState(s);
+  } catch (_) {}
+
+  // pick a background file: only its name is used (it must be inside my-files)
+  $('bgpick').onclick = () => $('bgfile').click();
+  $('bgfile').onchange = () => {
+    const f = $('bgfile').files[0];
+    if (f) { $('bg').value = f.name; update(); }
+  };
+
+  // list fonts installed on this PC (Chrome / Edge only; asks for permission)
+  $('fontfind').onclick = async () => {
+    if (!('queryLocalFonts' in window)) {
+      $('fontmsg').textContent = 'このブラウザでは一覧を出せません。Chrome か Edge で開くか、フォント名を直接入力してください（Windowsの「設定」→「個人用設定」→「フォント」で名前を確認できます）。';
+      return;
+    }
+    try {
+      const fonts = await window.queryLocalFonts();
+      const names = [...new Set(fonts.map(f => f.family))].sort((a, b) => a.localeCompare(b, 'ja'));
+      $('fontlist').innerHTML = '';
+      names.forEach(n => { const o = document.createElement('option'); o.value = n; $('fontlist').appendChild(o); });
+      $('fontmsg').textContent = `${names.length}個のフォントが見つかりました。上の欄をクリックすると一覧から選べます（文字を入れると絞り込めます）。`;
+      $('font').focus();
+    } catch (e) {
+      $('fontmsg').textContent = 'フォント一覧を読み込めませんでした（許可されなかった可能性があります）。フォント名を直接入力してください。';
+    }
+  };
+
+  // 🎲 random animation combo
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  $('dice').onclick = () => {
+    const fxs = ['theme', 'petals', 'stars', 'bubbles', 'rings', 'snow', 'hearts', 'confetti', 'sparkle', 'leaves', 'notes', 'fireflies', 'rain', 'grid'];
+    $('fx1').value = pick(fxs);
+    $('fx2').value = Math.random() < 0.5 ? 'none' : pick(['sparkle', 'hearts', 'confetti', 'snow', 'notes', 'fireflies', 'petals']);
+    if ($('fx2').value === $('fx1').value) $('fx2').value = 'none';
+    $('amt').value = pick(['0.5', '1', '1', '2']);
+    $('spd').value = pick(['0.5', '1', '1', '2']);
+    $('in').value = pick(['fade', 'slide', 'pop', 'zoom', 'drop']);
+    $('idle').value = pick(['none', 'float', 'swing', 'beat']);
+    $('textfx').value = pick(['none', 'wave', 'jump', 'type', 'rainbow']);
+    $('endfx').value = pick(['pulse', 'shake', 'blink']);
+    update();
+  };
+  $('replay').onclick = () => { setView(frameUrl() + '&_=' + Date.now()); };
+
+  // ================= 6. layout editing =================
+  const sendCmd = (cmd, extra) => {
+    try { $('view').contentWindow.postMessage(Object.assign({ src: 'scenepack-tool', cmd }, extra || {}), '*'); } catch (_) {}
+  };
+  const KIND = { box: '枠（カード）', tag: 'ラベル（WAITINGなど）', msg: 'メッセージ', title: '配信タイトル', timer: 'タイマー', foot: '名前・SNS', text: '追加したテキスト', img: '追加した画像' };
+  let selItem = null;
+
+  function setEditMode(on) {
+    editMode = on;
+    $('editToggle').textContent = on ? '✔ 編集を終わる（アニメ付きで確認）' : '✏ 配置を自由に編集する';
+    $('edtools').classList.toggle('off', !on);
+    if (!on) { selItem = null; showProps(); }
+    setView(frameUrl());
+  }
+  $('editToggle').onclick = () => setEditMode(!editMode);
+
+  function showProps() {
+    const it = selItem;
+    $('props').classList.toggle('off', !it);
+    if (!it) return;
+    const setIf = (id, v) => { if (document.activeElement !== $(id)) setVal($(id), v); };
+    $('pkind').textContent = '選択中：' + (KIND[it.k] || it.k);
+    $('p-text').classList.toggle('off', it.k !== 'text');
+    $('p-scale').classList.toggle('off', it.k === 'box');
+    $('pfull').classList.toggle('off', it.k !== 'img');
+    $('pnoimg').classList.toggle('off', !(it.k === 'box' && it.img));
+    $('pdel').textContent = it.k === 'text' || it.k === 'img' ? '削除' : '消す（あとで戻せます）';
+    if (it.k === 'text') {
+      setIf('pt', it.t || ''); setIf('pfs', it.fs || 64); setIf('pc', it.c || '#ffffff');
+      setIf('pb', it.b !== 0);
+      setIf('polon', !!it.ol); if (it.ol) setIf('pol', it.ol);
+      setIf('pbgon', !!it.bg); if (it.bg) setIf('pbg', it.bg);
+      setIf('pf', it.f || '');
+    }
+    setIf('ps', it.s || 1); $('psv').textContent = (+(it.s || 1)).toFixed(2);
+    setIf('pr', it.r || 0); $('prv').textContent = it.r || 0;
+  }
+
+  addEventListener('message', e => {
+    const m = e.data;
+    if (!m || m.src !== 'scenepack') return;
+    if (m.type === 'layout' && layouts.hasOwnProperty(m.scene)) { layouts[m.scene] = m.lay; refreshUrls(); }
+    if (m.type === 'select') { selItem = m.item; showProps(); }
+  });
+
+  const setProp = props => sendCmd('set', { props });
+  $('pt').addEventListener('input', () => setProp({ t: $('pt').value }));
+  $('pfs').addEventListener('input', () => setProp({ fs: Math.max(10, +$('pfs').value || 64) }));
+  $('pc').addEventListener('input', () => setProp({ c: $('pc').value }));
+  $('pb').addEventListener('change', () => setProp({ b: $('pb').checked ? 1 : 0 }));
+  const olUpd = () => setProp({ ol: $('polon').checked ? $('pol').value : null });
+  $('polon').addEventListener('change', olUpd); $('pol').addEventListener('input', olUpd);
+  const bgUpd = () => setProp({ bg: $('pbgon').checked ? $('pbg').value : null });
+  $('pbgon').addEventListener('change', bgUpd); $('pbg').addEventListener('input', bgUpd);
+  $('pf').addEventListener('change', () => setProp({ f: $('pf').value.trim() || null }));
+  $('ps').addEventListener('input', () => { $('psv').textContent = (+$('ps').value).toFixed(2); setProp({ s: +$('ps').value }); });
+  $('pr').addEventListener('input', () => { $('prv').textContent = $('pr').value; setProp({ r: +$('pr').value }); });
+  $('pfront').onclick = () => sendCmd('front');
+  $('pback').onclick = () => sendCmd('back');
+  $('pfull').onclick = () => sendCmd('full');
+  $('pnoimg').onclick = () => sendCmd('box-img', { file: '' });
+  $('pdel').onclick = () => sendCmd('delete');
+  $('showAll').onclick = () => sendCmd('show-all');
+
+  $('addText').onclick = () => sendCmd('add-text', { t: 'テキスト' });
+  $('addImg').onclick = () => $('addImgFile').click();
+  $('addImgFile').onchange = () => { const f = $('addImgFile').files[0]; if (f) sendCmd('add-img', { file: f.name }); $('addImgFile').value = ''; };
+  $('boxImg').onclick = () => $('boxImgFile').click();
+  $('boxImgFile').onchange = () => { const f = $('boxImgFile').files[0]; if (f) sendCmd('box-img', { file: f.name }); $('boxImgFile').value = ''; };
+
+  $('copyLay').onclick = () => {
+    if (!layouts[view]) return;
+    if (!confirm('いま編集している配置を、待機・休憩・終了の3画面すべてに使いますか？（ほかの画面の配置は上書きされます）')) return;
+    ['start', 'brb', 'end'].forEach(s => { layouts[s] = layouts[view]; });
+    refreshUrls();
+  };
+  $('resetLay').onclick = () => {
+    if (!confirm('この画面の配置を最初の状態に戻しますか？（追加したテキストや画像も消えます）')) return;
+    layouts[view] = ''; selItem = null; showProps(); refreshUrls();
+    setView(frameUrl());
+  };
+
+  $('sndAdd').onclick = () => {
+    if (sounds.length >= 8) return;
+    sounds.push({ f: '', sc: { start: 1, brb: 1, end: 1 }, t: 'start', s: 10, v: 60, l: 1, fi: 1 });
+    renderSounds(); update();
+    const last = $('sndList').lastElementChild; if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  $('sndprev').addEventListener('change', () => { setView(frameUrl()); });
+  renderSounds();
+
+  // after replacing the whole design: leave edit mode and redraw
+  function afterLoad() {
+    if (editMode) setEditMode(false);
+    selItem = null; showProps(); update();
+  }
+
+  // ================= reset to initial values =================
+  $('resetAll').onclick = () => {
+    if (!confirm('テーマ・文字・自分の素材・アニメ・配置を、すべて最初の状態に戻しますか？\n（コレクションに保存したデザインは消えません）')) return;
+    applyState(DEFAULTS); curId = null; afterLoad(); renderCol();
+  };
+
+  // ================= my collection =================
+  const COL = 'scenepack-v1-collection';
+  let col = [], curId = null;
+  try { col = JSON.parse(localStorage.getItem(COL)) || []; if (!Array.isArray(col)) col = []; } catch (_) { col = []; }
+  const saveCol = () => {
+    try { localStorage.setItem(COL, JSON.stringify(col)); return true; }
+    catch (_) { colMsg('保存できませんでした（ブラウザの保存容量がいっぱいかもしれません）。「書き出す」でファイルに保存してください。'); return false; }
+  };
+  const colMsg = m => { $('colMsg').textContent = m; clearTimeout(colMsg.t); colMsg.t = setTimeout(() => { $('colMsg').textContent = ''; }, 4000); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const FX_LABEL = n => { const o = [...$('fx1').options].find(x => x.value === n); return o ? o.textContent.replace(/（.*?）/g, '') : n; };
+  function summary(s) {
+    const th = (THEMES.find(x => x[0] === s.theme) || THEMES[0])[1];
+    const parts = [th];
+    const fx = [s.fx1 && s.fx1 !== 'theme' ? FX_LABEL(s.fx1) : '', s.fx2 && s.fx2 !== 'none' ? FX_LABEL(s.fx2) : ''].filter(Boolean);
+    if (fx.length) parts.push(fx.join('＋'));
+    if (s.bg) parts.push('自分の背景');
+    if (s.layouts && (s.layouts.start || s.layouts.brb || s.layouts.end)) parts.push('配置編集あり');
+    return parts.join('・');
+  }
+  function renderCol() {
+    const list = $('colList');
+    list.innerHTML = '';
+    col.forEach(item => {
+      const s = item.state || {};
+      const g = (THEMES.find(x => x[0] === s.theme) || THEMES[0])[2];
+      const d = document.createElement('div');
+      d.className = 'citem' + (item.id === curId ? ' cur' : '');
+      d.innerHTML = `<div class="cthumb" style="background:${g}">${esc(s.name || item.name)}</div>
+        <div class="cbody"><div class="cname">${esc(item.name)}</div>
+        <div class="cinfo">${esc(summary(s))}<br>${fmtDate(item.time)}</div>
+        <div class="cbtns">
+          <button class="btn" data-a="load">呼び出す</button>
+          <button class="btn sub" data-a="over">上書き</button>
+          <button class="btn sub" data-a="ren">名前</button>
+          <button class="btn sub" data-a="dup">複製</button>
+          <button class="btn sub" data-a="del">削除</button>
+        </div></div>`;
+      d.querySelector('.cbtns').onclick = e => {
+        const a = e.target.dataset && e.target.dataset.a;
+        if (!a) return;
+        if (a === 'load') {
+          applyState(item.state); curId = item.id; afterLoad(); renderCol();
+          colMsg(`「${item.name}」を呼び出しました。OBSのURLもこのデザインに変わっています。`);
+          $('themes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (a === 'over') {
+          if (!confirm(`「${item.name}」を、いまのデザインで上書きしますか？`)) return;
+          item.state = getState(); item.time = Date.now(); curId = item.id;
+          if (saveCol()) { renderCol(); colMsg(`「${item.name}」を上書き保存しました。`); }
+        } else if (a === 'ren') {
+          const n = prompt('新しい名前', item.name);
+          if (n && n.trim()) { item.name = n.trim().slice(0, 40); saveCol(); renderCol(); }
+        } else if (a === 'dup') {
+          const c = { id: 'c' + Date.now(), name: item.name + ' のコピー', time: Date.now(), state: JSON.parse(JSON.stringify(item.state)) };
+          col.splice(col.indexOf(item) + 1, 0, c); saveCol(); renderCol();
+        } else if (a === 'del') {
+          if (!confirm(`「${item.name}」をコレクションから削除しますか？（元に戻せません）`)) return;
+          col.splice(col.indexOf(item), 1); if (curId === item.id) curId = null; saveCol(); renderCol();
+        }
+      };
+      list.appendChild(d);
+    });
+  }
+  $('colSave').onclick = () => {
+    const name = $('colName').value.trim() || `デザイン ${col.length + 1}`;
+    const item = { id: 'c' + Date.now(), name: name.slice(0, 40), time: Date.now(), state: getState() };
+    col.unshift(item); curId = item.id;
+    if (saveCol()) {
+      $('colName').value = ''; renderCol(); colMsg(`「${item.name}」を保存しました。`);
+      const first = $('colList').firstChild; if (first) first.classList.add('flash');
+    } else col.shift();
+  };
+  $('colName').addEventListener('keydown', e => { if (e.key === 'Enter') $('colSave').click(); });
+  $('goSave').onclick = () => { $('collection').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('colName').focus(), 400); };
+
+  // backup to / restore from a file
+  $('colExport').onclick = () => {
+    if (!col.length) { colMsg('書き出すデザインがまだありません。'); return; }
+    const blob = new Blob([JSON.stringify({ app: 'scenepack-v1', version: 1, items: col }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = `シーンパック_コレクション_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    colMsg('ファイルに書き出しました（ダウンロードフォルダを確認してください）。');
+  };
+  $('colImport').onclick = () => $('colImportFile').click();
+  $('colImportFile').onchange = async () => {
+    const f = $('colImportFile').files[0]; $('colImportFile').value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const items = (Array.isArray(data) ? data : data.items || []).filter(i => i && i.state && typeof i.name === 'string');
+      if (!items.length) throw 0;
+      let added = 0;
+      items.forEach(i => {
+        const name = String(i.name).slice(0, 40), st = JSON.stringify(i.state);
+        if (col.some(c => c.name === name && JSON.stringify(c.state) === st)) return;   // already have it
+        col.push({ id: 'c' + Date.now() + '_' + added, name, time: +i.time || Date.now(), state: i.state });
+        added++;
+      });
+      if (saveCol()) { renderCol(); colMsg(`${added}個のデザインを読み込みました。` + (added < items.length ? `（${items.length - added}個はすでにあるので飛ばしました）` : '')); }
+    } catch (_) { colMsg('このファイルは読み込めませんでした。「書き出す」で作ったファイルを選んでください。'); }
+  };
+  renderCol();
+
+  $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.s; selItem = null; showProps(); update(); } };
+  FIELDS.forEach(f => { $(f).addEventListener('input', update); $(f).addEventListener('change', update); });
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const v = $(b.dataset.copy).value;
+    try { await navigator.clipboard.writeText(v); } catch (_) { $(b.dataset.copy).select(); document.execCommand('copy'); }
+    b.textContent = 'OK!'; setTimeout(() => { b.textContent = 'コピー'; }, 1200);
+  });
+  update();
+})();
+</script>
+<footer class="sitefoot">
+  <a href="../">#毎日配信ツール</a> Day5<br>
+  入力した内容は、このブラウザの中だけに保存されます（どこにも送信されません）。<br>
+  自分の配信・動画（収益化を含む）で自由に使えます。クレジット表記は不要です。このツール自体の再配布・販売はご遠慮ください。
+</footer>
+<script>
+  // Web version: files on the PC (my-files) can't be read from a web page.
+  // Point people to an https:// image URL or the ZIP version instead of failing silently.
+  (() => {
+    if (location.protocol === 'file:') { const n = document.getElementById('webnote'); if (n) n.remove(); return; }
+    const MSG = 'Web版では、パソコンの中のファイルは使えません。\n\n・背景はネット上の画像URL（https://〜）なら使えます\n・パソコンの画像・動画・音を使いたいときは、ページ上の「ZIP版（無料）」をダウンロードして、中の「設定ツール.html」を開いてください';
+    document.addEventListener('click', e => {
+      if (e.target.matches && e.target.matches('input[type=file]:not(#colImportFile)')) { e.preventDefault(); alert(MSG); }
+    }, true);
+    document.querySelectorAll('.small').forEach(p => {
+      if (!/my-files/.test(p.textContent)) return;
+      const note = document.createElement('span');
+      note.style.cssText = 'display:block;margin-top:4px;color:#1d5fd1';
+      note.innerHTML = '※ Web版では、ネット上のURL（https://〜）だけ使えます。パソコンのファイルを使うなら <a href="scene-pack.zip" download>ZIP版</a> へ。';
+      p.append(note);
+    });
+  })();
+</script>
+</body>
+</html>

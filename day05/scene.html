@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配信シーン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+    transform-origin: 0 0;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+  #bg, #media, #dim { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #media img, #media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    min-width: 1000px; max-width: 1500px; padding: 64px 96px 56px; box-sizing: border-box;
+    border-radius: 48px; text-align: center;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .tag {
+    display: inline-block; font-size: 30px; font-weight: 800; letter-spacing: 0.25em;
+    padding: 8px 28px 8px 34px; border-radius: 999px; margin-bottom: 28px;
+  }
+  .msg { font-size: 96px; font-weight: 800; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
+  .msg span { display: inline-block; white-space: pre; }
+  .title { font-size: 40px; font-weight: 500; margin-top: 18px; opacity: 0.92; }
+  .timer {
+    display: inline-block; font-size: 150px; font-weight: 800; line-height: 1; margin-top: 30px;
+    font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+  }
+  .foot { margin-top: 36px; font-size: 36px; font-weight: 800; display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; }
+  .foot .sns { font-weight: 500; opacity: 0.9; }
+  .hidden { display: none !important; }
+  .ticker {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 84px; overflow: hidden;
+    display: flex; align-items: center;
+  }
+  .ticker .track { display: inline-flex; white-space: nowrap; font-size: 38px; font-weight: 800; will-change: transform; }
+  .ticker .track span { padding-right: 160px; }
+
+  /* ---- free layout ---- */
+  #layer { position: absolute; inset: 0; transform-origin: 960px 497px; }
+  .card.abs { min-width: 0; max-width: none; padding: 0; }
+  .el { position: absolute; text-align: center; }
+  .el > * { margin: 0 !important; }
+  .el .foot { justify-content: center; }
+  .el img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .ctext { white-space: pre-wrap; line-height: 1.25; font-weight: 800; }
+
+  /* ---- edit mode ---- */
+  body.editing .el { cursor: move; }
+  body.editing .el:hover { outline: 3px dashed rgba(63,197,255,0.7); outline-offset: 6px; }
+  body.editing .el.sel { outline: 4px solid #3fc5ff; outline-offset: 6px; }
+  #handle {
+    position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 8px;
+    background: #3fc5ff; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    cursor: nwse-resize; display: none; z-index: 10;
+  }
+  .guide { position: absolute; background: #ff3ec8; display: none; z-index: 9; pointer-events: none; }
+  #gv { left: 959px; top: 0; width: 2px; height: 1080px; }
+  #gh { top: 539px; left: 0; height: 2px; width: 1920px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="media"></div>
+  <div id="dim"></div>
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <div id="layer">
+    <div class="card" id="card">
+      <div class="tag" id="tag"></div>
+      <div class="msg" id="msg"></div>
+      <div class="title" id="title"></div>
+      <div id="timerWrap"><span class="timer" id="timer"></span></div>
+      <div class="foot" id="foot"><span id="name"></span><span class="sns" id="sns"></span></div>
+    </div>
+  </div>
+  <div class="ticker hidden" id="ticker"><div class="track" id="track"></div></div>
+  <div class="guide" id="gv"></div><div class="guide" id="gh"></div>
+  <div id="handle"></div>
+</div>
+<script>
+(function () {
+  const p = new URLSearchParams(location.search);
+  const get = (k, d) => (p.has(k) ? p.get(k) : d);
+  const $ = id => document.getElementById(id);
+
+  const SCENES = {
+    start: { tag: 'WAITING',   msg: 'まもなく配信開始',               min: 5, end: 'まもなく開始！' },
+    brb:   { tag: 'BREAK',     msg: 'ちょっと休憩中…',                min: 5, end: 'まもなく再開！' },
+    end:   { tag: 'THANK YOU', msg: 'ご視聴ありがとうございました！', min: 0, end: '' }
+  };
+  const scene = SCENES[get('scene', 'start')] ? get('scene', 'start') : 'start';
+  const S = SCENES[scene];
+
+  // ================= themes =================
+  const THEMES = {
+    sakura: { bg: ['#ffd6e7', '#e6d4ff'], text: '#6b2f4f', accent: '#ff5c9a', card: 'rgba(255,255,255,0.55)', border: 'rgba(255,255,255,0.9)', tagBg: '#ff7fb0', tagText: '#fff', fx: 'petals' },
+    night:  { bg: ['#0b1030', '#2a1b5c'], text: '#eef0ff', accent: '#ffe27a', card: 'rgba(20,24,70,0.45)', border: 'rgba(170,180,255,0.45)', tagBg: '#ffe27a', tagText: '#1b1f4b', fx: 'stars' },
+    neon:   { bg: ['#12002b', '#3a0050'], text: '#ffffff', accent: '#00f0ff', card: 'rgba(15,0,35,0.55)', border: '#ff3ec8', tagBg: '#ff3ec8', tagText: '#fff', fx: 'grid', glow: true },
+    pop:    { bg: ['#fff3a8', '#ffc7a1'], text: '#4a2a00', accent: '#ff6b3d', card: 'rgba(255,255,255,0.82)', border: '#ffffff', tagBg: '#ff6b3d', tagText: '#fff', fx: 'bubbles' },
+    mint:   { bg: ['#c9f7ea', '#bfe3ff'], text: '#14514a', accent: '#13a88a', card: 'rgba(255,255,255,0.55)', border: 'rgba(255,255,255,0.95)', tagBg: '#13a88a', tagText: '#fff', fx: 'rings' },
+    snow:   { bg: ['#0f2a4a', '#3d6e9e'], text: '#ffffff', accent: '#bfe8ff', card: 'rgba(255,255,255,0.14)', border: 'rgba(255,255,255,0.5)', tagBg: '#ffffff', tagText: '#204a73', fx: 'snow' }
+  };
+  const T = Object.assign({}, THEMES[get('theme', 'sakura')] || THEMES.sakura);
+
+  // ---- own colours / card opacity ----
+  const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
+  const textOn = v => {
+    const n = parseInt(v.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#222' : '#fff';
+  };
+  if (isHex(get('tc', ''))) T.text = get('tc', '');
+  if (isHex(get('ac', ''))) { T.accent = get('ac', ''); T.tagBg = T.accent; T.tagText = textOn(T.accent); }
+  if (p.has('cardop')) {
+    const op = Math.min(100, Math.max(0, parseInt(get('cardop', ''), 10) || 0)) / 100;
+    T.card = T.card.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, `rgba($1,$2,$3,${op})`);
+  }
+
+  // ---- own font (installed on this PC) ----
+  const userFont = get('font', '').replace(/["\\;{}<>]/g, '').trim();
+  if (userFont) $('stage').style.fontFamily = `"${userFont}", "M PLUS Rounded 1c", "Yu Gothic UI", "Meiryo", sans-serif`;
+
+  // ---- messages to the settings tool (shown under its preview; nothing happens in OBS) ----
+  const tellTool = (type, text) => {
+    try { if (parent !== window) parent.postMessage({ src: 'scenepack', type, text }, '*'); } catch (_) {}
+  };
+  addEventListener('error', e => tellTool('warn', '画面の読み込み中にエラーが起きました：' + (e.message || '')));
+
+  // ---- own background (image / GIF / video in my-files, or a URL) ----
+  let customBg = false;
+  const bgName = get('bg', '').trim();
+  if (bgName) {
+    const src = /^(https?|file):/i.test(bgName)
+      ? bgName
+      : 'my-files/' + bgName.replace(/^[\\/]+/, '').split(/[\\/]/).map(encodeURIComponent).join('/');
+    const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(bgName);
+    const el = document.createElement(isVideo ? 'video' : 'img');
+    let ok = false;
+    // if the file is missing or can't be shown, go back to the theme background instead of a black screen
+    const fail = why => {
+      if (ok === 'failed') return;
+      ok = 'failed'; customBg = false; el.remove();
+      tellTool('bgfail', `背景「${bgName}」${why}。いまはテーマの背景を表示しています。`);
+    };
+    if (isVideo) {
+      el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+      el.addEventListener('loadeddata', () => {
+        if (!el.videoWidth) fail('は映像を再生できませんでした（音声だけのファイルか、対応していない形式です。mp4（H.264）か webm に変換してください）');
+        else ok = true;
+      });
+      // some formats (e.g. HEVC .mov from phones) never load and never report an error
+      setTimeout(() => { if (ok === false) fail('を再生できませんでした（対応していない形式の可能性があります。mp4（H.264）か webm に変換してください）'); }, 6000);
+    } else {
+      el.addEventListener('load', () => { ok = true; });
+    }
+    el.onerror = () => fail(isVideo
+      ? 'を再生できませんでした（my-files に入っているか・ファイル名が合っているか確認してください。入っているのに出ない場合は、対応していない形式です。mp4（H.264）か webm に変換してください）'
+      : 'が見つからないか、開けませんでした（my-files フォルダに入っているか、ファイル名が合っているか確認してください）');
+    el.src = src;
+    $('media').appendChild(el);
+    if (isVideo && el.play) el.play().catch(() => {});
+    customBg = true;
+  }
+  const dim = Math.min(80, Math.max(0, parseInt(get('dim', '0'), 10) || 0));
+  if (dim) $('dim').style.background = `rgba(0,0,0,${dim / 100})`;
+
+  // ================= text & colours =================
+  const setText = (id, v) => { $(id).textContent = v; $(id).classList.toggle('hidden', !v); };
+  const msgText = get('msg', '') || S.msg;
+  setText('tag', S.tag);
+  setText('msg', msgText);
+  setText('title', get('title', ''));
+  setText('name', get('name', ''));
+  setText('sns', get('sns', ''));
+  $('foot').classList.toggle('hidden', !get('name', '') && !get('sns', ''));
+
+  const card = $('card');
+  card.style.background = T.card;
+  card.style.border = `4px solid ${T.border}`;
+  card.style.color = T.text;
+  $('layer').style.color = T.text;   // for texts moved out of the card in free layout
+  card.style.boxShadow = T.glow ? `0 0 40px ${T.border}, inset 0 0 30px rgba(255,62,200,0.25)` : '0 20px 60px rgba(0,0,0,0.18)';
+  $('tag').style.background = T.tagBg;
+  $('tag').style.color = T.tagText;
+  $('timer').style.color = T.accent;
+  if (T.glow) {
+    $('msg').style.textShadow = `0 0 12px ${T.border}, 0 0 28px ${T.border}`;
+    $('timer').style.textShadow = `0 0 14px ${T.accent}, 0 0 36px ${T.accent}`;
+  }
+
+  // ---- ticker ----
+  const tickText = get('ticker', '');
+  const track = $('track');
+  let tickW = 0;
+  if (tickText) {
+    const tk = $('ticker');
+    tk.classList.remove('hidden');
+    tk.style.background = T.tagBg;
+    tk.style.color = T.tagText;
+    for (let i = 0; i < 4; i++) { const s = document.createElement('span'); s.textContent = tickText; track.appendChild(s); }
+  }
+
+  // ---- countdown ----
+  const minutes = Math.max(0, parseFloat(get('min', String(S.min))) || 0);
+  const timerEl = $('timer');
+  let timerDone = false;
+  let countLeft = null;   // seconds left on the countdown (null = no countdown); used by sound timing
+  if (scene === 'end' || minutes <= 0) {
+    timerEl.parentNode.classList.add('hidden');
+  } else {
+    const target = Date.now() + minutes * 60000;
+    const endText = get('end', S.end);
+    const pad = n => String(n).padStart(2, '0');
+    const upd = () => {
+      const left = Math.ceil((target - Date.now()) / 1000);
+      countLeft = Math.max(0, left);
+      if (left <= 0) {
+        if (!timerDone) {
+          timerEl.textContent = endText || '00:00';
+          if (endText) timerEl.style.fontSize = '110px';
+          timerDone = true;
+        }
+      } else {
+        const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+        timerEl.textContent = h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      }
+    };
+    upd();
+    setInterval(upd, 250);
+  }
+
+  // ---- fit 1920x1080 stage into any window size ----
+  const stage = $('stage');
+  let kScale = 1;
+  function fit() {
+    const k = kScale = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  // ================= motion settings =================
+  const AMT = { '0.5': 0.5, '1': 1, '2': 2 }[get('amt', '1')] || 1;   // particle amount
+  const SPD = { '0.5': 0.5, '1': 1, '2': 2 }[get('spd', '1')] || 1;   // particle speed
+  const EDIT = get('edit', '0') === '1'; // layout editing (used inside the settings tool)
+  // while editing, keep everything still so elements can be grabbed
+  const IN = EDIT ? 'none' : get('in', 'none');        // card entrance: none | fade | slide | pop | zoom | drop
+  const IDLE = EDIT ? 'none' : get('idle', 'none');    // card idle: none | float | swing | beat
+  const TXT = EDIT ? 'none' : get('textfx', 'none');   // message: none | wave | jump | type | rainbow
+  const ENDFX = get('endfx', 'pulse'); // timer at zero: pulse | shake | blink | none
+
+  // which background effects to draw (up to 2, comma separated); default = theme's own
+  const FX_NAMES = ['petals', 'stars', 'grid', 'bubbles', 'rings', 'snow', 'hearts', 'confetti', 'sparkle', 'leaves', 'notes', 'fireflies', 'rain'];
+  let fxList;
+  if (p.has('fx')) fxList = get('fx', '').split(',').filter(n => FX_NAMES.includes(n)).slice(0, 2);
+  else fxList = (customBg && get('bgfx', '0') !== '1') ? [] : [T.fx];
+
+  // split message into letters for text effects
+  let letters = [];
+  if (TXT !== 'none' && msgText) {
+    const m = $('msg');
+    m.textContent = '';
+    for (const ch of msgText) { const s = document.createElement('span'); s.textContent = ch; m.appendChild(s); letters.push(s); }
+  }
+
+  // ================= background effects =================
+  const W = 1920, H = 1080;
+  const ctx = $('bg').getContext('2d');
+  const R = (a, b) => a + Math.random() * (b - a);
+  const TAU = Math.PI * 2;
+  const grad = ctx.createLinearGradient(0, 0, W * 0.4, H);
+  grad.addColorStop(0, T.bg[0]); grad.addColorStop(1, T.bg[1]);
+  const N = n => Math.max(1, Math.round(n * AMT));
+  const many = (n, f) => Array.from({ length: N(n) }, f);
+
+  function heart(x, y, s) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.3);
+    ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+    ctx.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.75, x, y + s);
+    ctx.bezierCurveTo(x, y + s * 0.75, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+    ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+    ctx.fill();
+  }
+  function star4(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.28 : r;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  const FX = {
+    petals() {
+      const ps = many(70, () => ({ x: R(0, W), y: R(-H, H), s: R(10, 22), v: R(0.6, 1.5), ph: R(0, TAU), r: R(0, TAU), vr: R(-0.02, 0.02) }));
+      return (t, k) => {
+        for (const q of ps) {
+          q.y += q.v * k; q.x += (Math.sin(t / 900 + q.ph) * 0.8 + 0.3) * k; q.r += q.vr * k;
+          if (q.y > H + 30) { q.y = -30; q.x = R(-100, W); }
+          const s = q.s;
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r);
+          ctx.fillStyle = 'rgba(255,160,195,0.8)';
+          ctx.beginPath(); ctx.moveTo(0, s);
+          ctx.bezierCurveTo(-s * 0.9, s * 0.3, -s * 0.75, -s * 0.8, -s * 0.22, -s);
+          ctx.lineTo(0, -s * 0.72); ctx.lineTo(s * 0.22, -s);
+          ctx.bezierCurveTo(s * 0.75, -s * 0.8, s * 0.9, s * 0.3, 0, s); ctx.fill();
+          ctx.fillStyle = 'rgba(255,225,238,0.55)';
+          ctx.beginPath(); ctx.ellipse(0, s * 0.35, s * 0.18, s * 0.45, 0, 0, TAU); ctx.fill();
+          ctx.restore();
+        }
+      };
+    },
+    stars() {
+      const ps = many(260, () => ({ x: R(0, W), y: R(0, H), s: R(0.6, 2.4), ph: R(0, TAU), sp: R(0.6, 2) }));
+      let shoot = null, next = 0;
+      return (t, k, tt) => {
+        ctx.fillStyle = '#fff';
+        for (const q of ps) {
+          ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(tt / 1000 * q.sp + q.ph));
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (!shoot && t > next) shoot = { x: R(200, W), y: R(0, H * 0.4), l: 0 };
+        if (shoot) {
+          shoot.l += k;
+          const x = shoot.x - shoot.l * 22, y = shoot.y + shoot.l * 9;
+          const g = ctx.createLinearGradient(x, y, x + 220, y - 90);
+          g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 220, y - 90); ctx.stroke();
+          if (shoot.l > 45) { shoot = null; next = t + R(2500, 6000) / SPD; }
+        }
+      };
+    },
+    grid() {
+      return (t, k, tt) => {
+        const hz = 640;
+        const sg = ctx.createLinearGradient(0, 260, 0, hz);
+        sg.addColorStop(0, '#ffe76a'); sg.addColorStop(1, '#ff3ec8');
+        ctx.save(); ctx.beginPath(); ctx.arc(W / 2, hz, 300, Math.PI, 0); ctx.clip();
+        ctx.fillStyle = sg; ctx.fillRect(W / 2 - 300, hz - 300, 600, 300);
+        ctx.fillStyle = T.bg[1];
+        for (let i = 0; i < 7; i++) ctx.fillRect(W / 2 - 300, hz - 30 - i * 34, 600, 4 + (6 - i) * 1.6);
+        ctx.restore();
+        ctx.fillStyle = '#0a0018'; ctx.fillRect(0, hz, W, H - hz);
+        ctx.strokeStyle = 'rgba(255,62,200,0.85)'; ctx.lineWidth = 2; ctx.shadowColor = '#ff3ec8'; ctx.shadowBlur = 12;
+        for (let i = -24; i <= 24; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 12, hz); ctx.lineTo(W / 2 + i * 190, H); ctx.stroke(); }
+        const off = (tt / 1400) % 1;
+        for (let i = 0; i < 14; i++) { const z = (i + off) / 14, y = hz + (H - hz) * z * z; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
+      };
+    },
+    bubbles() {
+      const cols = ['#ff6b3d', '#ffb800', '#3dc1ff', '#ff5ca8', '#7ad957'];
+      const ps = many(38, (_, i) => ({ x: R(0, W), y: R(0, H), s: R(20, 90), v: R(0.3, 1), c: cols[i % cols.length], ph: R(0, TAU) }));
+      return (t, k, tt) => {
+        for (const q of ps) {
+          q.y -= q.v * k; if (q.y < -100) { q.y = H + 100; q.x = R(0, W); }
+          const x = q.x + Math.sin(tt / 1500 + q.ph) * 20;
+          ctx.globalAlpha = 0.32; ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(x, q.y, q.s, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 0.6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - q.s * 0.35, q.y - q.s * 0.35, q.s * 0.18, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      };
+    },
+    rings() {
+      const ps = many(45, () => ({ x: R(0, W), y: R(0, H), s: R(8, 46), v: R(0.25, 0.8), ph: R(0, TAU) }));
+      return (t, k, tt) => {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
+        for (const q of ps) {
+          q.y -= q.v * k; if (q.y < -60) { q.y = H + 60; q.x = R(0, W); }
+          const x = q.x + Math.sin(tt / 2000 + q.ph) * 30;
+          ctx.beginPath(); ctx.arc(x, q.y, q.s, 0, TAU); ctx.stroke(); ctx.fill();
+        }
+      };
+    },
+    snow() {
+      const ps = many(180, () => ({ x: R(0, W), y: R(0, H), s: R(1.5, 6), v: R(0.6, 2.2), ph: R(0, TAU) }));
+      return (t, k, tt) => {
+        ctx.fillStyle = '#fff';
+        for (const q of ps) {
+          q.y += q.v * k; if (q.y > H + 10) { q.y = -10; q.x = R(0, W); }
+          ctx.globalAlpha = 0.4 + q.s / 10;
+          ctx.beginPath(); ctx.arc(q.x + Math.sin(tt / 1200 + q.ph) * 15, q.y, q.s, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      };
+    },
+    hearts() {
+      const cols = ['#ff5c9a', '#ff8fb8', '#ff3d6e', '#ffb3cf'];
+      const ps = many(40, (_, i) => ({ x: R(0, W), y: R(0, H + 100), s: R(16, 40), v: R(0.5, 1.4), ph: R(0, TAU), c: cols[i % cols.length] }));
+      return (t, k, tt) => {
+        for (const q of ps) {
+          q.y -= q.v * k; if (q.y < -60) { q.y = H + 60; q.x = R(0, W); }
+          ctx.globalAlpha = 0.7; ctx.fillStyle = q.c;
+          heart(q.x + Math.sin(tt / 1100 + q.ph) * 25, q.y, q.s);
+        }
+        ctx.globalAlpha = 1;
+      };
+    },
+    confetti() {
+      const cols = ['#ff5c5c', '#ffcc33', '#3dd68c', '#3db8ff', '#b06cff', '#ff7ac8'];
+      const ps = many(130, (_, i) => ({ x: R(0, W), y: R(-H, H), w: R(10, 18), h: R(6, 10), v: R(1.2, 3), r: R(0, TAU), vr: R(-0.08, 0.08), f: R(0, TAU), vf: R(0.05, 0.15), c: cols[i % cols.length], dx: R(-0.6, 0.6) }));
+      return (t, k) => {
+        for (const q of ps) {
+          q.y += q.v * k; q.x += q.dx * k; q.r += q.vr * k; q.f += q.vf * k;
+          if (q.y > H + 20) { q.y = -20; q.x = R(0, W); }
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.scale(1, Math.cos(q.f));
+          ctx.fillStyle = q.c; ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); ctx.restore();
+        }
+      };
+    },
+    sparkle() {
+      const born = () => ({ x: R(0, W), y: R(0, H), r: R(8, 26), life: 0, max: R(60, 140) });
+      const ps = many(55, () => Object.assign(born(), { life: R(0, 120) }));
+      return (t, k) => {
+        ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 14;
+        for (const q of ps) {
+          q.life += k; if (q.life > q.max) Object.assign(q, born());
+          const a = Math.sin(Math.PI * q.life / q.max);
+          ctx.globalAlpha = a; star4(q.x, q.y, q.r * (0.4 + 0.6 * a));
+        }
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      };
+    },
+    leaves() {
+      const cols = ['#e8642c', '#f2a93b', '#c9412e', '#e8c547', '#b5562a'];
+      const ps = many(45, (_, i) => ({ x: R(0, W), y: R(-H, H), s: R(14, 28), v: R(0.8, 1.8), ph: R(0, TAU), r: R(0, TAU), vr: R(-0.03, 0.03), c: cols[i % cols.length] }));
+      return (t, k, tt) => {
+        for (const q of ps) {
+          q.y += q.v * k; q.x += (Math.sin(tt / 1000 + q.ph) * 1.2 + 0.4) * k; q.r += q.vr * k;
+          if (q.y > H + 40) { q.y = -40; q.x = R(-100, W); }
+          const s = q.s;
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r);
+          ctx.fillStyle = q.c; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(s * 0.8, -s * 0.2, 0, s);
+          ctx.quadraticCurveTo(-s * 0.8, -s * 0.2, 0, -s); ctx.fill();
+          ctx.strokeStyle = 'rgba(80,30,10,0.5)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(0, -s * 0.9); ctx.lineTo(0, s * 1.2); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      };
+    },
+    notes() {
+      const sym = ['♪', '♫', '♬', '♩'];
+      const ps = many(30, (_, i) => ({ x: R(0, W), y: R(0, H + 100), s: R(34, 70), v: R(0.5, 1.2), ph: R(0, TAU), c: sym[i % sym.length] }));
+      return (t, k, tt) => {
+        ctx.fillStyle = T.accent; ctx.textAlign = 'center';
+        for (const q of ps) {
+          q.y -= q.v * k; if (q.y < -80) { q.y = H + 80; q.x = R(0, W); }
+          ctx.globalAlpha = 0.65; ctx.font = `bold ${q.s}px sans-serif`;
+          ctx.save(); ctx.translate(q.x + Math.sin(tt / 900 + q.ph) * 30, q.y); ctx.rotate(Math.sin(tt / 700 + q.ph) * 0.25);
+          ctx.fillText(q.c, 0, 0); ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      };
+    },
+    fireflies() {
+      const ps = many(50, () => ({ x: R(0, W), y: R(0, H), vx: R(-0.5, 0.5), vy: R(-0.5, 0.5), ph: R(0, TAU), s: R(3, 6) }));
+      return (t, k, tt) => {
+        for (const q of ps) {
+          q.vx = Math.max(-0.8, Math.min(0.8, q.vx + R(-0.05, 0.05)));
+          q.vy = Math.max(-0.8, Math.min(0.8, q.vy + R(-0.05, 0.05)));
+          q.x = (q.x + q.vx * k + W) % W; q.y = (q.y + q.vy * k + H) % H;
+          const a = 0.3 + 0.7 * Math.max(0, Math.sin(tt / 700 + q.ph));
+          const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.s * 6);
+          g.addColorStop(0, `rgba(255,250,170,${a})`); g.addColorStop(0.3, `rgba(230,255,120,${a * 0.5})`); g.addColorStop(1, 'rgba(200,255,100,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, q.s * 6, 0, TAU); ctx.fill();
+        }
+      };
+    },
+    rain() {
+      const ps = many(220, () => ({ x: R(0, W + 300), y: R(0, H), l: R(20, 45), v: R(14, 22) }));
+      return (t, k) => {
+        ctx.strokeStyle = 'rgba(210,225,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath();
+        for (const q of ps) {
+          q.y += q.v * k; q.x -= q.v * 0.25 * k;
+          if (q.y > H) { q.y = -q.l; q.x = R(0, W + 300); }
+          ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.l * 0.25, q.y + q.l);
+        }
+        ctx.stroke();
+      };
+    }
+  };
+  const layers = fxList.map(n => FX[n]());
+
+  // ================= free layout (move / replace / add elements) =================
+  // Layout = { items: [ {k:'box'|'tag'|'msg'|'title'|'timer'|'foot'|'text'|'img', x, y, ...} ] }
+  // stored in the URL as base64url JSON (?lay=...). Without it the normal card layout is used.
+  const layerEl = $('layer');
+  const b64enc = o => {
+    const b = new TextEncoder().encode(JSON.stringify(o));
+    let s = ''; b.forEach(c => { s += String.fromCharCode(c); });
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const b64dec = s => {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    const bin = atob(s);
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+  };
+  const srcOf = name => /^(https?|file):/i.test(name)
+    ? name
+    : 'my-files/' + String(name).replace(/^[\\/]+/, '').split(/[\\/]/).map(encodeURIComponent).join('/');
+
+  const BUILTIN = { box: card, tag: $('tag'), msg: $('msg'), title: $('title'), timer: $('timerWrap'), foot: $('foot') };
+  const themeCard = { background: card.style.background, border: card.style.border, boxShadow: card.style.boxShadow };
+  let LAY = null;
+  if (p.has('lay')) { try { LAY = b64dec(get('lay', '')); if (!LAY || !Array.isArray(LAY.items)) LAY = null; } catch (_) { LAY = null; } }
+
+  // read the current (normal) card layout and turn it into free-layout items
+  function measureFlow() {
+    const sr = stage.getBoundingClientRect();
+    const box = r => ({ x: Math.round((r.left + r.width / 2 - sr.left) / kScale), y: Math.round((r.top + r.height / 2 - sr.top) / kScale),
+                        w: Math.round(r.width / kScale), h: Math.round(r.height / kScale) });
+    const items = [];
+    const cb = box(card.getBoundingClientRect());
+    items.push({ k: 'box', x: cb.x, y: cb.y, w: cb.w, h: cb.h });
+    let lastY = cb.y;
+    for (const k of ['tag', 'msg', 'title', 'timer', 'foot']) {
+      const n = BUILTIN[k];
+      const hidden = n.classList.contains('hidden') || !n.getBoundingClientRect().height;
+      if (hidden) { items.push({ k, x: cb.x, y: Math.min(1040, lastY + 70), w: 0 }); continue; }
+      const b = box((k === 'timer' ? $('timer') : n).getBoundingClientRect());
+      const it = { k, x: b.x, y: b.y };
+      if (k === 'msg' || k === 'title' || k === 'foot') it.w = b.w + 4;   // keep the same line breaks
+      items.push(it);
+      lastY = b.y + b.h / 2;
+    }
+    return { items };
+  }
+
+  function renderItem(it) {
+    const el = it._el;
+    if (!el) return;
+    el.style.left = it.x + 'px';
+    el.style.top = it.y + 'px';
+    el.style.display = it.hide ? 'none' : '';
+    const rot = it.r || 0, sc = it.s || 1;
+    if (it.k === 'box') {
+      el.style.width = (it.w || 1000) + 'px';
+      el.style.height = (it.h || 600) + 'px';
+      el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+      if (it.img) {
+        el.style.background = `url("${srcOf(it.img)}") center / 100% 100% no-repeat`;
+        el.style.border = 'none'; el.style.boxShadow = 'none';
+        el.style.backdropFilter = el.style.webkitBackdropFilter = 'none';
+        el.style.borderRadius = '0';
+      } else {
+        Object.assign(el.style, themeCard);
+        el.style.backdropFilter = el.style.webkitBackdropFilter = '';
+        el.style.borderRadius = '';
+      }
+      return;
+    }
+    el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${sc})`;
+    if (it.k === 'img') {
+      el.style.width = (it.w || 400) + 'px';
+      const im = el.firstChild;
+      const want = srcOf(it.src || '');
+      if (im.getAttribute('data-src') !== want) { im.src = want; im.setAttribute('data-src', want); }
+      return;
+    }
+    if (it.w) el.style.width = it.w + 'px'; else el.style.width = '';
+    if (it.k === 'text') {
+      const t = el.firstChild;
+      t.textContent = it.t || '';
+      t.style.fontSize = (it.fs || 56) + 'px';
+      t.style.color = isHex(it.c) ? it.c : T.text;
+      t.style.fontFamily = it.f ? `"${String(it.f).replace(/["\\;{}<>]/g, '')}", inherit` : '';
+      t.style.fontWeight = it.b === 0 ? '500' : '800';
+      const oc = isHex(it.ol) ? it.ol : '';
+      const o = Math.max(2, Math.round((it.fs || 56) / 18));
+      t.style.textShadow = oc ? `${o}px ${o}px 0 ${oc}, -${o}px ${o}px 0 ${oc}, ${o}px -${o}px 0 ${oc}, -${o}px -${o}px 0 ${oc}` : '';
+      if (isHex(it.bg)) { t.style.background = it.bg; t.style.padding = '0.2em 0.7em'; t.style.borderRadius = '0.5em'; }
+      else { t.style.background = ''; t.style.padding = ''; t.style.borderRadius = ''; }
+    }
+  }
+
+  function makeEl(it) {
+    let el;
+    if (BUILTIN[it.k]) {
+      if (it.k === 'box') el = card;
+      else { el = document.createElement('div'); el.appendChild(BUILTIN[it.k]); }
+    } else if (it.k === 'text') {
+      el = document.createElement('div'); const t = document.createElement('div'); t.className = 'ctext'; el.appendChild(t);
+    } else if (it.k === 'img') {
+      el = document.createElement('div'); const im = document.createElement('img'); im.alt = '';
+      im.onerror = () => { im.style.opacity = 0; }; im.onload = () => { im.style.opacity = 1; };
+      el.appendChild(im);
+    } else return null;
+    el.classList.add('el');
+    el._item = it;
+    it._el = el;
+    layerEl.appendChild(el);
+    renderItem(it);
+    return el;
+  }
+
+  function applyLayout(L) {
+    card.classList.add('abs');
+    const used = new Set();
+    for (const it of L.items) { if (BUILTIN[it.k]) { if (used.has(it.k)) continue; used.add(it.k); } makeEl(it); }
+    // built-ins missing from an old layout stay hidden instead of piling up inside the box
+    for (const k of Object.keys(BUILTIN)) if (!used.has(k) && k !== 'box') BUILTIN[k].style.display = 'none';
+    const b = L.items.find(i => i.k === 'box');
+    if (b) layerEl.style.transformOrigin = `${b.x}px ${b.y}px`;
+  }
+  const cleanLayout = () => ({ items: LAY.items.map(it => { const o = {}; for (const k in it) if (k[0] !== '_') o[k] = typeof it[k] === 'number' ? Math.round(it[k] * 100) / 100 : it[k]; return o; }) });
+
+  if (LAY) applyLayout(LAY);
+
+  // ================= BGM / sound effects (own audio files in my-files) =================
+  // ?snd=<base64url JSON> : [{f:file, t:'start'|'delay'|'left'|'zero', s:seconds, v:volume 0-100,
+  //                          l:loop, fi:fade in, fo:fade out the other sounds, x:fade out when countdown hits 0}]
+  // Never plays while editing, or with ?mute=1 (silent preview in the settings tool).
+  let SND = [];
+  if (p.has('snd') && !EDIT && get('mute', '0') !== '1') {
+    try { SND = b64dec(get('snd', '')); if (!Array.isArray(SND)) SND = []; } catch (_) { SND = []; }
+  }
+  SND = SND.filter(s => s && typeof s.f === 'string' && s.f).slice(0, 8);
+  if (SND.length) {
+    const t0 = performance.now();
+    let sawCount = false;            // countdown was running at some point (so "0" really means it just ended)
+    const pending = [];              // sounds the browser refused to start without a click
+    let tapEl = null;
+    const askTap = () => {
+      // OBS plays sound without any click; this only shows in a normal browser
+      if (tapEl || window.obsstudio) return;
+      tapEl = document.createElement('div');
+      tapEl.textContent = '🔊 クリックで音を再生';
+      tapEl.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,0.7);color:#fff;font:700 14px sans-serif;cursor:pointer';
+      document.body.appendChild(tapEl);
+      addEventListener('pointerdown', () => {
+        pending.splice(0).forEach(it => it.a.play().catch(() => {}));
+        if (tapEl) { tapEl.remove(); tapEl = null; }
+      }, { once: true, capture: true });
+    };
+    const items = SND.map(s => ({
+      f: s.f, t: ['start', 'delay', 'left', 'zero'].includes(s.t) ? s.t : 'start',
+      sec: Math.max(0, +s.s || 0), vol: Math.min(100, Math.max(0, s.v == null ? 80 : +s.v)) / 100,
+      loop: !!s.l, fi: !!s.fi, fo: !!s.fo, x: !!s.x, a: null, cur: 0, target: 0, done: false
+    }));
+    const startSound = it => {
+      const a = new Audio(srcOf(it.f));
+      a.loop = it.loop; a.preload = 'auto';
+      it.a = a; it.cur = it.fi ? 0 : it.vol; it.target = it.vol; a.volume = it.cur;
+      a.addEventListener('ended', () => { it.cur = it.target = 0; });
+      a.play().catch(() => { pending.push(it); askTap(); });
+      if (it.fo) items.forEach(o => { if (o !== it && o.a) o.target = 0; });
+    };
+    setInterval(() => {
+      const el = (performance.now() - t0) / 1000;
+      if (countLeft !== null && countLeft > 0) sawCount = true;
+      const ended = sawCount && countLeft === 0;
+      for (const it of items) {
+        if (!it.done) {
+          const go = it.t === 'start'
+            || (it.t === 'delay' && el >= it.sec)
+            || (it.t === 'left' && countLeft !== null && countLeft > 0 && countLeft <= it.sec)
+            || (it.t === 'zero' && ended);
+          if (go) { it.done = true; startSound(it); }
+        }
+        if (!it.a) continue;
+        if (it.x && ended && it.t !== 'zero') it.target = 0;
+        // fade: about 2 seconds from silent to full volume
+        const step = Math.max(it.vol, 0.05) / 40;
+        if (it.cur < it.target) it.cur = Math.min(it.target, it.cur + step);
+        else if (it.cur > it.target) it.cur = Math.max(it.target, it.cur - step);
+        it.a.volume = Math.min(1, Math.max(0, it.cur));
+        if (it.cur === 0 && it.target === 0 && !it.a.paused) it.a.pause();
+      }
+    }, 50);
+  }
+
+  // ---------- editing (only inside the settings tool) ----------
+  if (EDIT) {
+    document.body.classList.add('editing');
+    const send = msg => { try { parent.postMessage(Object.assign({ src: 'scenepack' }, msg), '*'); } catch (_) {} };
+    const handle = $('handle'), gv = $('gv'), gh = $('gh');
+    let sel = null, drag = null;
+    const postLayout = () => send({ type: 'layout', scene, lay: b64enc(cleanLayout()) });
+    const postSelect = () => send({ type: 'select', item: sel ? cleanItem(sel) : null });
+    const cleanItem = it => { const o = {}; for (const k in it) if (k[0] !== '_') o[k] = it[k]; return o; };
+
+    function placeHandle() {
+      if (!sel || sel.hide) { handle.style.display = 'none'; return; }
+      const sr = stage.getBoundingClientRect(), r = sel._el.getBoundingClientRect();
+      handle.style.left = ((r.right - sr.left) / kScale) + 'px';
+      handle.style.top = ((r.bottom - sr.top) / kScale) + 'px';
+      handle.style.display = 'block';
+    }
+    function select(it) {
+      if (sel && sel._el) sel._el.classList.remove('sel');
+      sel = it;
+      if (sel && sel._el) sel._el.classList.add('sel');
+      placeHandle(); postSelect();
+    }
+
+    function start() {
+      if (!LAY) { LAY = measureFlow(); applyLayout(LAY); }
+      postLayout();
+    }
+    // wait for fonts so the measured sizes match what OBS shows
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(start, 120));
+
+    stage.addEventListener('pointerdown', e => {
+      if (e.target === handle && sel) {
+        const r = sel._el.getBoundingClientRect();
+        drag = { mode: 'size', sx: e.clientX, sy: e.clientY, w0: sel.w || r.width / kScale, h0: sel.h || 0, s0: sel.s || 1,
+                 base: (sel._el.offsetWidth || 100) };
+        handle.setPointerCapture(e.pointerId); e.preventDefault(); return;
+      }
+      const el = e.target.closest('.el');
+      if (!el) { select(null); return; }
+      select(el._item);
+      drag = { mode: 'move', sx: e.clientX, sy: e.clientY, x0: sel.x, y0: sel.y };
+      stage.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    const onMove = e => {
+      if (!drag || !sel) return;
+      const dx = (e.clientX - drag.sx) / kScale, dy = (e.clientY - drag.sy) / kScale;
+      if (drag.mode === 'move') {
+        let x = Math.round(drag.x0 + dx), y = Math.round(drag.y0 + dy);
+        const snapX = Math.abs(x - 960) < 14, snapY = Math.abs(y - 540) < 14;
+        if (snapX) x = 960; if (snapY) y = 540;
+        gv.style.display = snapX ? 'block' : 'none'; gh.style.display = snapY ? 'block' : 'none';
+        sel.x = x; sel.y = y;
+      } else {
+        if (sel.k === 'box') { sel.w = Math.max(60, Math.round(drag.w0 + dx * 2)); sel.h = Math.max(40, Math.round(drag.h0 + dy * 2)); }
+        else if (sel.k === 'img') { sel.w = Math.max(20, Math.round(drag.w0 + dx * 2)); }
+        else { sel.s = Math.max(0.2, Math.min(6, Math.round(drag.s0 * (1 + dx * 2 / drag.base) * 100) / 100)); }
+      }
+      renderItem(sel); placeHandle();
+    };
+    stage.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointermove', onMove);
+    const onUp = () => { if (!drag) return; drag = null; gv.style.display = gh.style.display = 'none'; postLayout(); postSelect(); };
+    stage.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointerup', onUp);
+
+    function removeSel() {
+      if (!sel) return;
+      if (BUILTIN[sel.k]) { sel.hide = 1; renderItem(sel); }                       // built-ins are hidden (can be shown again)
+      else { sel._el.remove(); LAY.items.splice(LAY.items.indexOf(sel), 1); }     // added items are removed
+      select(null); postLayout();
+    }
+    addEventListener('keydown', e => {
+      if (!sel) return;
+      const st = e.shiftKey ? 10 : 1;
+      const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+      if (mv) { sel.x += mv[0]; sel.y += mv[1]; renderItem(sel); placeHandle(); postLayout(); e.preventDefault(); }
+      if (e.key === 'Delete' || e.key === 'Backspace') { removeSel(); e.preventDefault(); }
+    });
+
+    // commands from the settings tool
+    addEventListener('message', e => {
+      const m = e.data;
+      if (!m || m.src !== 'scenepack-tool' || !LAY) return;
+      if (m.cmd === 'add-text') {
+        const it = { k: 'text', t: m.t || 'テキスト', x: 960, y: 540, s: 1, fs: 64 };
+        LAY.items.push(it); makeEl(it); select(it);
+      } else if (m.cmd === 'add-img' && m.file) {
+        const it = { k: 'img', src: m.file, x: 960, y: 540, w: m.full ? 1920 : 400 };
+        LAY.items.push(it); makeEl(it); select(it);
+      } else if (m.cmd === 'box-img') {
+        const b = LAY.items.find(i => i.k === 'box');
+        if (b) { b.img = m.file || ''; if (!b.img) delete b.img; b.hide = 0; renderItem(b); select(b); }
+      } else if (m.cmd === 'set' && sel) {
+        Object.assign(sel, m.props);
+        for (const k in m.props) if (m.props[k] === null || m.props[k] === '') delete sel[k];
+        renderItem(sel); placeHandle();
+      } else if (m.cmd === 'full' && sel && sel.k === 'img') {
+        sel.x = 960; sel.y = 540; sel.w = 1920; sel.r = 0; renderItem(sel); placeHandle();
+      } else if (m.cmd === 'front' && sel) {
+        LAY.items.splice(LAY.items.indexOf(sel), 1); LAY.items.push(sel); layerEl.appendChild(sel._el);
+      } else if (m.cmd === 'back' && sel) {
+        LAY.items.splice(LAY.items.indexOf(sel), 1); LAY.items.unshift(sel); layerEl.insertBefore(sel._el, layerEl.firstChild);
+      } else if (m.cmd === 'delete') {
+        removeSel(); return;
+      } else if (m.cmd === 'show-all') {
+        LAY.items.forEach(i => { if (i.hide) { delete i.hide; renderItem(i); } });
+      } else if (m.cmd === 'deselect') {
+        select(null); return;
+      } else return;
+      postLayout(); postSelect();
+    });
+  }
+
+  // ================= card / text / timer motion =================
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOut = x => 1 - Math.pow(1 - x, 3);
+  const easeBack = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const easeBounce = x => {
+    const n = 7.5625, d = 2.75;
+    if (x < 1 / d) return n * x * x;
+    if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75;
+    if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375;
+    return n * (x -= 2.625 / d) * x + 0.984375;
+  };
+  const IN_MS = { fade: 900, slide: 900, pop: 700, zoom: 900, drop: 1300 }[IN] || 0;
+
+  function animateCard(el) {
+    let y = 0, sc = 1, rot = 0, op = 1;
+    // entrance
+    if (IN_MS) {
+      const e = clamp01(el / IN_MS);
+      if (IN === 'fade')  { op = easeOut(e); }
+      if (IN === 'slide') { op = easeOut(e); y += (1 - easeOut(e)) * 140; }
+      if (IN === 'pop')   { op = clamp01(e * 2); sc *= 0.5 + 0.5 * easeBack(e); }
+      if (IN === 'zoom')  { op = easeOut(e); sc *= 1.35 - 0.35 * easeOut(e); }
+      if (IN === 'drop')  { y += (1 - easeBounce(e)) * -700; }
+    }
+    // idle loop (starts after entrance)
+    const it = Math.max(0, el - IN_MS) / 1000;
+    if (IDLE === 'float') y += Math.sin(it * TAU / 3.2) * 14;
+    if (IDLE === 'swing') rot += Math.sin(it * TAU / 3) * 1.6;
+    if (IDLE === 'beat')  sc *= 1 + Math.max(0, Math.sin(it * TAU / 1.4)) ** 6 * 0.035;
+    // the whole layer moves together (card + everything placed on it)
+    layerEl.style.opacity = op;
+    layerEl.style.transform = (y || rot || sc !== 1) ? `translateY(${y}px) rotate(${rot}deg) scale(${sc})` : '';
+  }
+
+  function animateText(el) {
+    if (!letters.length) return;
+    const t0 = Math.max(0, el - IN_MS * 0.6);
+    letters.forEach((s, i) => {
+      if (TXT === 'wave') s.style.transform = `translateY(${Math.sin(t0 / 260 - i * 0.55) * 12}px)`;
+      else if (TXT === 'jump') {
+        const ph = ((t0 / 1000) * 1.2 - i * 0.09) % 2.4;
+        const j = ph > 0 && ph < 0.35 ? Math.sin(ph / 0.35 * Math.PI) : 0;
+        s.style.transform = `translateY(${-j * 34}px)`;
+      } else if (TXT === 'type') {
+        s.style.visibility = t0 / 110 >= i ? 'visible' : 'hidden';
+      } else if (TXT === 'rainbow') {
+        // light text (dark card) -> light rainbow, dark text (light card) -> deeper rainbow
+        const lightText = isHex(T.text) && textOn(T.text) === '#222';
+        s.style.color = `hsl(${(t0 / 12 + i * 28) % 360}, 90%, ${lightText ? 72 : 50}%)`;
+      }
+    });
+  }
+
+  function animateTimer(el) {
+    if (!timerDone || ENDFX === 'none') { timerEl.style.transform = ''; timerEl.style.opacity = 1; return; }
+    const s = el / 1000;
+    if (ENDFX === 'pulse') timerEl.style.transform = `scale(${1 + Math.sin(s * TAU / 1.1) * 0.06})`;
+    if (ENDFX === 'shake') timerEl.style.transform = `translateX(${Math.sin(s * 40) * 8 * (Math.sin(s * TAU / 1.5) > 0 ? 1 : 0)}px)`;
+    if (ENDFX === 'blink') timerEl.style.opacity = Math.sin(s * TAU / 1) > -0.2 ? 1 : 0.15;
+  }
+
+  // ticker (JS-driven so it never freezes mid-way)
+  let tickX = 0;
+  function animateTicker(k) {
+    if (!tickText) return;
+    if (!tickW) tickW = track.scrollWidth / 2;
+    if (!tickW) return;
+    tickX = (tickX - 2.2 * k) % tickW;
+    track.style.transform = `translateX(${tickX}px)`;
+  }
+
+  // ================= main loop =================
+  let start = null, last = 0, tt = 0;
+  function loop() {
+    // real elapsed time (not frame count), so entrances always finish on schedule
+    const now = performance.now();
+    if (start === null) { start = now; last = now; }
+    const k = Math.min(3, (now - last) / 16.67) * SPD;  // frame-rate independent, scaled by speed
+    tt += (now - last) * SPD;
+    last = now;
+    const el = now - start;
+
+    // keep the loop alive no matter what: one broken part must never blank the whole screen
+    requestAnimationFrame(loop);
+    const safe = (fn, name) => { try { fn(); } catch (e) { reportOnce(name, e); } };
+    safe(() => { if (customBg) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H); } }, 'bg');
+    layers.forEach((draw, i) => safe(() => draw(now, k, tt), 'fx' + i));
+    safe(() => animateCard(el), 'card');
+    safe(() => animateText(el), 'text');
+    safe(() => animateTimer(el), 'timer');
+    safe(() => animateTicker(Math.min(3, k / SPD)), 'ticker');
+  }
+  const reported = {};
+  function reportOnce(name, e) {
+    if (reported[name]) return;
+    reported[name] = 1;
+    if (name === 'card') { layerEl.style.opacity = 1; layerEl.style.transform = ''; }   // never leave the card invisible
+    tellTool('warn', '表示の一部でエラーが起きました（' + name + '）：' + (e && e.message || e));
+  }
+  requestAnimationFrame(loop);
+  tellTool('ready', '');
+})();
+</script>
+</body>
+</html>

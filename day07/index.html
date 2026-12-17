@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配信でパシャ！VTuber自撮りカメラ｜OBSでボタンを押すと、配信画面がスマホの自撮りに・無料</title>
+<meta name="description" content="OBSでボタンを押すと、配信画面がスマホの自撮りカメラに。カウントダウン、ピント枠、「カシャッ」の音とフラッシュで、VTuberが本当に自撮りしているように見えます。ボタンは3つだけ。無料・登録なし。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="配信でパシャ！VTuber自撮りカメラ">
+<meta property="og:description" content="OBSでボタンを押すと、配信画面がスマホの自撮りに。カウントダウン・ピント枠・カシャッの音つき。ボタンは3つだけ。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day07/ogp.png">
+<meta property="og:url" content="https://oho-v.github.io/tools/day07/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #fff6f2; --card: #ffffff; --line: #f0d9cf; --main: #ff5a7a; --text: #3a2a30; --muted: #8a7178; --ok: #2aa36b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif; line-height: 1.6; }
+  .brand { position: absolute; right: 12px; top: 8px; font-size: 12px; color: var(--muted); text-decoration: none; }
+  header { text-align: center; padding: 24px 14px 6px; }
+  header h1 { margin: 0; font-size: clamp(20px, 5.4vw, 32px); }
+  header h1 span { color: var(--main); }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 880px; margin: 0 auto; padding: 12px 14px 20px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #ddd; box-shadow: 0 8px 26px rgba(120,60,70,.18); }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 6px; }
+  .big button { font-family: inherit; font-size: clamp(15px, 4vw, 20px); font-weight: 800; padding: 16px 6px; border-radius: 16px; border: 0; cursor: pointer; background: #fff; color: var(--text); box-shadow: 0 3px 0 var(--line), 0 0 0 2px var(--line) inset; }
+  .big button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .big button.shoot { background: var(--main); color: #fff; box-shadow: 0 3px 0 #d83c5d; }
+  .big button.shoot small { color: #ffe3ea; }
+  .big button:active { transform: translateY(2px); }
+  .status { text-align: center; font-size: 13px; color: var(--muted); min-height: 1.6em; }
+  .status b { color: var(--ok); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p, details li { font-size: 14px; }
+  ol { padding-left: 1.3em; margin: 8px 0; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .row input[readonly] { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: #fffaf8; color: var(--muted); }
+  .mini { font-family: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--main); background: #fff; color: var(--main); font-weight: 700; cursor: pointer; font-size: 13px; }
+  .lab { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { font-family: inherit; padding: 7px 12px; border-radius: 999px; border: 2px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; color: var(--text); }
+  .chips button.on { border-color: var(--main); color: var(--main); font-weight: 700; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); cursor: pointer; padding: 0; }
+  .sw.on { box-shadow: 0 0 0 3px var(--main); }
+  input[type=color] { width: 44px; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; }
+  input[type=password], input[type=number] { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .warn { font-size: 12px; color: #c0392b; }
+  .share { display: block; width: fit-content; margin: 16px auto 0; padding: 8px 18px; border-radius: 999px; background: #000; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 14px 28px; line-height: 1.8; }
+  footer a { color: var(--main); }
+  /* dock: OBS's small panel shows only the buttons */
+  body.dock header, body.dock .stage, body.dock .share, body.dock footer, body.dock details.setup, body.dock .brand { display: none; }
+  body.dock main { padding: 8px; }
+  body.dock .big { grid-template-columns: 1fr; gap: 8px; margin-top: 0; }
+  body.dock .big button { padding: 12px 6px; }
+  /* overlay for the OBS browser source */
+  body.obs { background: transparent; overflow: hidden; }
+  body.obs > *:not(#ov) { display: none !important; }
+  #ov { display: none; }
+  body.obs #ov { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  /* share card */
+  body.cardmode { background: #000; }
+  body.cardmode > *:not(main) { display: none !important; }
+  body.cardmode main { padding: 0; max-width: none; }
+  body.cardmode main > *:not(.stage) { display: none !important; }
+  body.cardmode .stage { width: 1200px; height: 675px; border-radius: 0; box-shadow: none; }
+  .cardlabel { display: none; }
+  body.cardmode .cardlabel { display: block; position: absolute; left: 70px; top: 52px; background: rgba(255,255,255,.94); border-radius: 14px; padding: 10px 18px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  body.cardmode .cardlabel b { display: block; font-size: 34px; line-height: 1.25; }
+  body.cardmode .cardlabel b span { color: var(--main); }
+  body.cardmode .cardlabel i { font-style: normal; font-size: 18px; color: var(--muted); }
+  body.cardmode .cardlabel em { display: inline-block; margin-top: 6px; font-style: normal; font-size: 15px; background: var(--main); color: #fff; padding: 2px 12px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<a class="brand" href="../">#毎日配信ツール</a>
+<header>
+  <h1>📸 配信で<span>パシャ！</span>VTuber自撮りカメラ</h1>
+  <p>ボタンを押すと、配信画面がスマホの自撮りカメラに。<br>3・2・1のカウントダウン、ピント枠、「カシャッ」で、本当に自撮りしてるみたいに。</p>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div class="cardlabel"><b>配信で<span>パシャ！</span><br>VTuber自撮りカメラ</b><i>ボタンを押すと、配信画面がスマホの自撮りに。</i><br><em>OBS対応・ボタンは3つだけ</em></div>
+  </div>
+  <div class="big">
+    <button type="button" id="bShow">📱 スマホを出す<small>カメラ画面にする</small></button>
+    <button type="button" id="bShoot" class="shoot">📸 パシャ！<small>写真を撮る</small></button>
+    <button type="button" id="bHide">✋ しまう<small>もとの画面に戻す</small></button>
+  </div>
+  <div class="status" id="status">↑ ためしに押してみてね（このページでは見本のずんだもんで動きます）</div>
+
+  <details class="setup" open>
+    <summary>🎥 OBSで使う（はじめに1回だけ）</summary>
+    <ol>
+      <li>OBSの「ソース」の＋ →「ブラウザ」に、<b>映す用URL</b>を貼る（幅<b>1920</b>・高さ<b>1080</b>）。いちばん上に置く</li>
+      <li>OBSの「ドック」→「カスタムブラウザドック」に、<b>ボタン用URL</b>を貼る（名前は「自撮り」など）</li>
+      <li>配信中は、OBSの中に出たボタン（スマホを出す・パシャ！・しまう）を押すだけ</li>
+    </ol>
+    <p><b>映す用URL</b>（ブラウザソースに貼る）</p>
+    <div class="row"><input readonly id="obsUrl"><button type="button" class="mini" data-copy="obsUrl">コピー</button></div>
+    <p><b>ボタン用URL</b>（カスタムブラウザドックに貼る）</p>
+    <div class="row"><input readonly id="dockUrl"><button type="button" class="mini" data-copy="dockUrl">コピー</button></div>
+    <p class="note">※下の設定を変えたら、URLもコピーしなおしてね（変えた設定がURLに入ります）。ふつうのブラウザ（ChromeやEdge）で押した分はOBSには出ません。OBSのドックで押してください。</p>
+
+    <div class="lab">カウントダウン（パシャ！を押してから撮るまで）</div>
+    <div class="chips" id="cd"></div>
+    <div class="lab">音（ピッ・ピッ・カシャッ）</div>
+    <div class="chips" id="snd"></div>
+  </details>
+
+  <details class="setup">
+    <summary>📁 撮った写真をPCに保存したい（できる人だけ）</summary>
+    <p>OBSの「WebSocketサーバー」を使うと、<b>パシャ！のときの配信画面が写真になって止まり</b>、PCに保存されます（保存先は、OBSの録画と同じフォルダ）。</p>
+    <ol>
+      <li>OBSの「ツール」→「WebSocketサーバー設定」→「WebSocketサーバーを有効にする」にチェック</li>
+      <li>「接続情報を表示」でパスワードをコピーして、下に貼る</li>
+      <li>上の<b>映す用URL・ボタン用URLを、コピーしなおして貼りなおす</b></li>
+    </ol>
+    <div class="row">パスワード <input type="password" id="pw" autocomplete="off" size="18"> ポート <input type="number" id="port" value="4455" style="width:84px"></div>
+    <p class="warn">⚠ パスワード入りのURLは、配信画面や人に見せないでください（ブラウザソースのURLは画面に映りません）。</p>
+  </details>
+
+  <a class="share" id="share" target="_blank" rel="noopener">𝕏 このツールをシェア</a>
+</main>
+<footer>
+  <a href="../">#毎日配信ツール</a> Day7<br>
+  画面に重ねて表示するだけのツールです。写真やカメラの映像を、どこにも送信しません。<br>
+  設定はこのブラウザの中だけに保存されます。<br>見本のキャラクター：ずんだもん（ファンアート・公式の絵ではありません）
+</footer>
+<canvas id="ov" width="1920" height="1080"></canvas>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const OBS = q.get('obs') === '1', CARD = q.get('card') === '1', DOCK = q.get('dock') === '1';
+  const BASE = 'https://oho-v.github.io/tools/day07/';
+  const KEY = 'oho-selfie-v1', LIVE = 'oho-selfie-live', CH = 'oho-selfie';
+  const DEF = { cd: 3, snd: 'on' };
+  const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
+  const clean = c => ({ cd: [3, 5, 10].includes(+c.cd) ? +c.cd : DEF.cd, snd: c.snd === 'off' ? 'off' : 'on' });
+  let cfg = { ...DEF };
+  if (OBS) cfg = clean({ cd: q.get('cd'), snd: q.get('snd') });
+  else { try { cfg = clean({ ...DEF, ...JSON.parse(localStorage.getItem(KEY)) }); } catch (e) { } }
+  let pw = hp.get('pw') || '', port = +(hp.get('port') || 4455) || 4455;
+  if (!OBS) { try { const s = JSON.parse(localStorage.getItem(KEY + '-ws')) || {}; if (!pw && s.pw) pw = s.pw; if (!hp.get('port') && s.port) port = s.port; } catch (e) { } }
+  const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); localStorage.setItem(KEY + '-ws', JSON.stringify({ pw, port })); } catch (e) { } };
+
+  // ---------------- drawing ----------------
+  const ease = x => 1 - Math.pow(1 - x, 3);
+  const k01 = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  function rr(g, x, y, w, h, r, keep) { if (!keep) g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function shade(hex, f) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)))); return `rgb(${c})`; }
+
+  function makeRenderer(cv, demo) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const st = { count: 0, countT: -1e9, out: 0, target: 0, focusT: -1e9, blinkT: -1e9, flashT: -1e9, photo: null, photoT: -1e9, thumb: null, hideUI: false };
+    function demoBG(c) {   // the sample streamer for the preview: Zundamon (fan art)
+      const EMO = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif', t = performance.now() / 1000;
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#eaf7df'); bg.addColorStop(1, '#cfeebd'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#fff'; rr(c, 220, 140, 360, 280, 20); c.fill(); c.fillStyle = '#bfe3ff'; rr(c, 242, 162, 316, 236, 10); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 14; c.beginPath(); c.moveTo(400, 162); c.lineTo(400, 398); c.moveTo(242, 280); c.lineTo(558, 280); c.stroke();
+      c.fillStyle = '#c9e4b4'; c.fillRect(1260, 330, 330, 16); c.font = '86px ' + EMO; c.textBaseline = 'bottom'; c.fillText('🍡', 1280, 336); c.fillText('🌱', 1480, 336);
+      const pod = (x, y, rot) => {   // edamame-pod hair ornament
+        c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = '#6fbf3a'; c.strokeStyle = '#3f7d1e'; c.lineWidth = 6;
+        c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-46, -40, -40, -150, 0, -205); c.bezierCurveTo(40, -150, 46, -40, 0, 0); c.fill(); c.stroke();
+        c.fillStyle = '#9ad86a'; for (const yy of [-50, -105, -158]) { c.beginPath(); c.ellipse(0, yy, 20, 25, 0, 0, Math.PI * 2); c.fill(); } c.restore();
+      };
+      const cx = 960, hy = 490 + Math.sin(t * 2.2) * 5, hair = '#8fd14f', peace = CARD || st.count === 1 || performance.now() - st.flashT < 1500;
+      pod(cx - 120, hy - 150, -0.55 + Math.sin(t * 3) * 0.05); pod(cx + 120, hy - 150, 0.55 - Math.sin(t * 3 + 1) * 0.05);
+      c.fillStyle = hair; c.beginPath(); c.ellipse(cx, hy + 40, 225, 250, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(cx - 190, hy + 290); c.quadraticCurveTo(cx, hy + 245, cx + 190, hy + 290); c.lineTo(cx + 320, 1090); c.lineTo(cx - 320, 1090); c.closePath(); c.fill(); c.strokeStyle = '#cfe6c2'; c.lineWidth = 4; c.stroke();
+      c.fillStyle = '#5ea832'; c.beginPath(); c.moveTo(cx - 150, hy + 275); c.lineTo(cx, hy + 370); c.lineTo(cx + 150, hy + 275); c.lineTo(cx + 95, hy + 265); c.lineTo(cx, hy + 325); c.lineTo(cx - 95, hy + 265); c.closePath(); c.fill();
+      c.fillStyle = '#f4c542'; c.beginPath(); c.arc(cx, hy + 370, 20, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fde6d6'; c.fillRect(cx - 42, hy + 150, 84, 110); c.beginPath(); c.arc(cx, hy, 180, 0, Math.PI * 2); c.fill();
+      c.fillStyle = hair; c.beginPath(); c.moveTo(cx - 195, hy + 40); c.quadraticCurveTo(cx - 205, hy - 220, cx, hy - 215); c.quadraticCurveTo(cx + 205, hy - 220, cx + 195, hy + 40);
+      c.quadraticCurveTo(cx + 160, hy - 90, cx + 95, hy - 60); c.quadraticCurveTo(cx + 40, hy - 130, cx - 10, hy - 55); c.quadraticCurveTo(cx - 70, hy - 120, cx - 110, hy - 50); c.quadraticCurveTo(cx - 160, hy - 95, cx - 195, hy + 40); c.fill();
+      c.strokeStyle = '#5e9e2c'; c.lineWidth = 5; c.beginPath(); c.moveTo(cx - 30, hy - 205); c.quadraticCurveTo(cx - 10, hy - 260, cx + 30, hy - 270); c.stroke();
+      const blink = !CARD && (t % 3.3) < 0.12;
+      for (const s of [-1, 1]) {
+        const ex = cx + s * 72, ey = hy + 20;
+        if (blink || (peace && s === 1)) { c.strokeStyle = '#3b2a1e'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - 26, ey + (peace ? 6 : 0)); c.quadraticCurveTo(ex, ey - (peace ? 18 : -4), ex + 26, ey + (peace ? 6 : 0)); c.stroke(); continue; }
+        c.fillStyle = '#3b2a1e'; c.beginPath(); c.ellipse(ex, ey, 30, 40, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f0a330'; c.beginPath(); c.ellipse(ex, ey + 8, 22, 28, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(ex - 9, ey - 12, 10, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = 'rgba(255,130,140,.35)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(cx + s * 118, hy + 85, 30, 15, 0, 0, Math.PI * 2); c.fill(); }
+      if (peace) { c.fillStyle = '#c0392b'; c.beginPath(); c.ellipse(cx, hy + 100, 26, 24, 0, 0, Math.PI * 2); c.fill();
+        c.font = '190px ' + EMO; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✌️', cx + 330, hy + 40); c.textAlign = 'start'; }
+      else { c.strokeStyle = '#3b2a1e'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 26, hy + 92); c.lineTo(cx - 8, hy + 104); c.lineTo(cx + 8, hy + 92); c.lineTo(cx + 26, hy + 104); c.stroke(); }
+    }
+    const B = 24, PANEL = 200, shut = () => [W - B - PANEL / 2, H / 2], thumbR = () => [W - B - PANEL / 2 - 40, H / 2 + 150, 80, 80];
+    function icon(c, kind, x, y) {
+      c.save(); c.translate(x, y); c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+      if (kind === 'flash') { c.beginPath(); c.moveTo(4, -20); c.lineTo(-10, 3); c.lineTo(2, 3); c.lineTo(-4, 20); c.lineTo(10, -3); c.lineTo(-2, -3); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(-17, -17); c.lineTo(17, 17); c.stroke(); }
+      if (kind === 'live') { for (const r of [18, 11]) { c.setLineDash(r > 15 ? [3, 4] : []); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke(); } c.setLineDash([]); c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill(); }
+      if (kind === 'up') { c.beginPath(); c.moveTo(-12, 6); c.lineTo(0, -6); c.lineTo(12, 6); c.stroke(); }
+      if (kind === 'flip') { c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(0, 0, 36, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(0, 0, 15, -2.6, 0.4); c.stroke(); c.beginPath(); c.arc(0, 0, 15, 0.55, 3.5); c.stroke();
+        c.beginPath(); c.moveTo(14, 11); c.lineTo(15, 3); c.lineTo(22, 7); c.stroke(); c.beginPath(); c.moveTo(-14, -11); c.lineTo(-15, -3); c.lineTo(-22, -7); c.stroke(); }
+      c.restore();
+    }
+    function drawUI(c, a, now) {
+      if (a <= 0) return;
+      c.save(); c.globalAlpha = a;
+      c.fillStyle = '#060606'; c.beginPath(); c.rect(0, 0, W, H); rr(c, B, B, W - 2 * B, H - 2 * B, 64, true); c.fill('evenodd');   // phone bezel
+      c.fillStyle = '#000'; rr(c, B + 14, H / 2 - 75, 34, 150, 17); c.fill();   // front camera island
+      c.fillStyle = 'rgba(0,0,0,0.38)'; c.save(); rr(c, B, B, W - 2 * B, H - 2 * B, 64); c.clip(); c.fillRect(W - B - PANEL, 0, PANEL, H); c.fillRect(0, 0, B + 110, H); c.restore();
+      icon(c, 'flash', B + 76, 150); icon(c, 'up', B + 76, H / 2); icon(c, 'live', B + 76, H - 150);
+      const [sx, sy] = shut(), press = now - st.blinkT < 160 ? 0.88 : 1;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '600 22px "Yu Gothic UI","Hiragino Sans",sans-serif'; c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillText('ビデオ', sx, sy - 175);
+      c.font = '800 25px "Yu Gothic UI","Hiragino Sans",sans-serif'; c.fillStyle = '#ffd23f'; c.fillText('写真', sx, sy - 130);
+      c.font = '600 22px "Yu Gothic UI","Hiragino Sans",sans-serif'; c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillText('ポートレート', sx, sy - 220);
+      c.lineWidth = 7; c.strokeStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 62, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy, 51 * press, 0, Math.PI * 2); c.fill();
+      icon(c, 'flip', sx, sy - 330);
+      const [tx, ty, tw, th] = thumbR(); c.save(); rr(c, tx, ty, tw, th, 12); c.clip();
+      if (st.thumb) { const s = Math.max(tw / st.thumb.width, th / st.thumb.height); c.drawImage(st.thumb, tx + (tw - st.thumb.width * s) / 2, ty + (th - st.thumb.height * s) / 2, st.thumb.width * s, st.thumb.height * s); }
+      else { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(tx, ty, tw, th); }
+      c.restore(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.9)'; rr(c, tx, ty, tw, th, 12); c.stroke();
+      c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.arc(W / 2 + 40, H - B - 70, 32, 0, Math.PI * 2); c.fill();
+      c.font = '800 22px "Yu Gothic UI",sans-serif'; c.fillStyle = '#ffd23f'; c.fillText('1×', W / 2 + 40, H - B - 69);
+      // self-timer countdown
+      if (st.count > 0) {
+        const ct = now - st.countT, pop = 1 + 0.35 * (1 - ease(k01(ct, 0, 260))), fade = 1 - 0.25 * k01(ct, 700, 1000);
+        c.save(); c.globalAlpha = a * fade; c.translate(W / 2, H / 2); c.scale(pop, pop);
+        c.font = '800 300px "Yu Gothic UI","Hiragino Sans",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 14; c.strokeStyle = 'rgba(0,0,0,0.35)'; c.strokeText(String(st.count), 0, 10); c.fillStyle = '#fff'; c.fillText(String(st.count), 0, 10); c.restore();
+        c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, W / 2 - 70, B + 26, 140, 52, 26); c.fill();
+        c.fillStyle = '#ffd23f'; c.font = '800 26px "Yu Gothic UI",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏱ ' + st.count + '秒', W / 2, B + 53); c.restore();
+      }
+      // face focus box
+      const ft = now - st.focusT, pulse = ft < 450 ? 1 + 0.25 * (1 - ease(k01(ft, 0, 300))) : 1, fa = ft < 450 ? 1 : 0.7;
+      const fx = W / 2, fy = H * 0.47, fs = 330 * pulse;
+      c.globalAlpha = a * fa; c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.strokeRect(fx - fs / 2, fy - fs / 2, fs, fs);
+      c.beginPath(); for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { c.moveTo(fx + dx * fs / 2, fy + dy * fs / 2); c.lineTo(fx + dx * (fs / 2 - 16), fy + dy * (fs / 2 - 16)); } c.stroke();
+      c.restore();
+    }
+    function frame(now) {
+      st.out += (st.target - st.out) * 0.16; if (Math.abs(st.target - st.out) < 0.002) st.out = st.target;
+      const k = ease(st.out);
+      g.clearRect(0, 0, W, H);
+      if (demo) demoBG(g);
+      const pt = now - st.photoT;   // the taken photo: hold, then fly into the thumbnail
+      if (st.photo && pt < 900) {
+        const m = ease(k01(pt, 420, 850)), [tx, ty, tw, th] = thumbR(), x = tx * m, y = ty * m, w = W + (tw - W) * m, h = H + (th - H) * m;
+        g.save(); rr(g, x, y, w, h, 12 + 30 * (1 - m)); g.clip(); g.drawImage(st.photo, x, y, w, h); g.restore();
+        if (pt > 850) st.thumb = st.photo;
+      }
+      drawUI(g, st.hideUI ? 0 : k, now);
+      const fl = now - st.flashT; if (fl < 420) { g.fillStyle = `rgba(255,255,255,${fl < 70 ? 0.95 : 0.95 * (1 - k01(fl, 70, 420))})`; g.fillRect(0, 0, W, H); }
+    }
+    function cleanShot() {   // for the preview: the frame without the phone UI
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); if (demo) demoBG(x); return c;
+    }
+    return { st, frame, cleanShot };
+  }
+
+  // ---------------- sound ----------------
+  let AC = null;
+  function shutterSound() {
+    if (cfg.snd === 'off') return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+      const t0 = AC.currentTime + 0.01, b = AC.createBuffer(1, AC.sampleRate * 0.2, AC.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (const [at, f, v, len] of [[0, 3200, 0.9, 0.045], [0.085, 2200, 0.7, 0.06]]) {
+        const s = AC.createBufferSource(), bp = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
+        gn.gain.setValueAtTime(v, t0 + at); gn.gain.exponentialRampToValueAtTime(0.001, t0 + at + len); s.connect(bp); bp.connect(gn); gn.connect(AC.destination); s.start(t0 + at); s.stop(t0 + at + len + 0.02);
+        const o = AC.createOscillator(), og = AC.createGain(); o.frequency.value = 900 - at * 3000; og.gain.setValueAtTime(0.25, t0 + at); og.gain.exponentialRampToValueAtTime(0.001, t0 + at + 0.02); o.connect(og); og.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + 0.03);
+      }
+    } catch (e) { }
+  }
+
+  function beep(last) {
+    if (cfg.snd === 'off') return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+      const t = AC.currentTime + 0.01, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = last ? 1760 : 1320;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.14);
+    } catch (e) { }
+  }
+
+  // ---------------- OBS WebSocket (optional: real photos + saving) ----------------
+  let ws = null, wsReady = false, reqN = 0, wsHandlers = [null, null]; const pend = {};
+  const b64sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
+  function wsConnect(onEvent, onState) {
+    if (onEvent !== undefined) wsHandlers = [onEvent, onState];
+    const [ev, stf] = wsHandlers;
+    if (!pw || !window.WebSocket || !window.crypto || !crypto.subtle) return;
+    let sock; try { sock = new WebSocket(`ws://127.0.0.1:${port}`); } catch (e) { stf && stf('ng'); return; }
+    ws = sock;
+    sock.onmessage = async e => {
+      const m = JSON.parse(e.data);
+      if (m.op === 0) {
+        const d = { rpcVersion: 1, eventSubscriptions: 1 };
+        if (m.d.authentication) d.authentication = await b64sha(await b64sha(pw + m.d.authentication.salt) + m.d.authentication.challenge);
+        sock.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) { wsReady = true; stf && stf('ok'); }
+      else if (m.op === 5 && m.d.eventType === 'CustomEvent' && m.d.eventData && m.d.eventData.app === CH) ev && ev(m.d.eventData);
+      else if (m.op === 7 && pend[m.d.requestId]) { pend[m.d.requestId](m.d); delete pend[m.d.requestId]; }
+    };
+    sock.onclose = e => { if (ws !== sock) return; wsReady = false; stf && stf(e.code === 4009 ? 'pw' : 'ng'); setTimeout(() => { if (ws === sock) wsConnect(); }, 5000); };
+  }
+  const req = (requestType, requestData) => new Promise(res => {
+    if (!wsReady) return res(null);
+    const requestId = 'r' + (++reqN); pend[requestId] = res; ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } })); setTimeout(() => { if (pend[requestId]) { delete pend[requestId]; res(null); } }, 4000);
+  });
+
+  // ---------------- actions ----------------
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function makeActor(R, real) {
+    let busy = false;
+    const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+    return {
+      show() { R.st.target = 1; },
+      hide() { R.st.target = 0; },
+      async shoot() {
+        if (busy) return; busy = true;
+        try {
+          if (R.st.target < 1 || R.st.out < 0.9) { R.st.target = 1; await sleep(650); }
+          for (let n = cfg.cd; n >= 1; n--) { R.st.count = n; R.st.countT = performance.now(); if (n === 1) R.st.focusT = performance.now(); beep(n === 1); await sleep(1000); if (R.st.target === 0) { R.st.count = 0; return; } }
+          R.st.count = 0;
+          shutterSound(); R.st.blinkT = performance.now(); R.st.hideUI = true; await sleep(110);
+          let photo = null;
+          if (real && wsReady) {
+            const sc = await req('GetCurrentProgramScene', {}), name = sc && sc.responseData && (sc.responseData.currentProgramSceneName || sc.responseData.sceneName);
+            if (name) {
+              const [shot, dir] = await Promise.all([req('GetSourceScreenshot', { sourceName: name, imageFormat: 'png', imageWidth: 1920, imageHeight: 1080 }), req('GetRecordDirectory', {})]);
+              if (shot && shot.responseData && shot.responseData.imageData) photo = await loadImg(shot.responseData.imageData);
+              const rd = dir && dir.responseData && dir.responseData.recordDirectory;
+              if (rd) {
+                const p = n => String(n).padStart(2, '0'), d = new Date(), file = `${rd.replace(/[\\/]+$/, '')}/selfie_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+                req('SaveSourceScreenshot', { sourceName: name, imageFormat: 'png', imageFilePath: file, imageWidth: 1920, imageHeight: 1080 }).then(r => {
+                  if (r && r.requestStatus && r.requestStatus.result) req('BroadcastCustomEvent', { eventData: { app: CH, saved: file } });
+                });
+              }
+            }
+          } else if (!real) photo = R.cleanShot();
+          R.st.hideUI = false; R.st.flashT = performance.now();
+          if (photo) { R.st.photo = photo; R.st.photoT = performance.now(); }
+          else { const c = document.createElement('canvas'); c.width = 16; c.height = 9; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 16, 9); gr.addColorStop(0, '#ffd1dc'); gr.addColorStop(1, '#b8d8ff'); x.fillStyle = gr; x.fillRect(0, 0, 16, 9); R.st.thumb = c; }
+          await sleep(900);
+        } finally { busy = false; }
+      },
+      cfg() { }
+    };
+  }
+  let lastTs = 0;
+  function handle(actor, m) {
+    if (!m || !m.ts || m.ts === lastTs) return; lastTs = m.ts;
+    if (m.cfg) { cfg = clean(m.cfg); actor.cfg(); }
+    if (m.cmd === 'show') actor.show(); else if (m.cmd === 'hide') actor.hide(); else if (m.cmd === 'shoot') actor.shoot();
+  }
+
+  // ---------------- OBS browser source ----------------
+  if (OBS) {
+    document.body.classList.add('obs');
+    const R = makeRenderer($('ov'), q.get('demo') === '1'), A = makeActor(R, true);
+    const loop = now => { R.frame(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    const born = Date.now();
+    window.addEventListener('storage', e => { if (e.key === LIVE) { try { const m = JSON.parse(e.newValue); if (m.ts > born) handle(A, m); } catch (x) { } } });
+    try { new BroadcastChannel(CH).onmessage = e => handle(A, e.data); } catch (e) { }
+    wsConnect(m => { if (m.cmd) handle(A, m); }, null);
+    return;
+  }
+
+  // ---------------- page / dock ----------------
+  if (DOCK) document.body.classList.add('dock');
+  const R = makeRenderer($('cv'), true), A = makeActor(R, false);
+  if (CARD) {
+    document.body.classList.add('cardmode'); R.st.out = R.st.target = 1;
+    R.st.thumb = R.cleanShot(); R.frame(performance.now()); return;
+  }
+  const loop = now => { R.frame(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  let bc = null; try { bc = new BroadcastChannel(CH); } catch (e) { }
+  const status = h => { $('status').innerHTML = h; };
+  const send = cmd => {
+    const m = { cmd, ts: Date.now() + Math.random() }; if (cmd === 'cfg') m.cfg = cfg;
+    try { localStorage.setItem(LIVE, JSON.stringify(m)); } catch (e) { } if (bc) bc.postMessage(m);
+    if (wsReady) req('BroadcastCustomEvent', { eventData: { app: CH, ...m } });
+  };
+  $('bShow').onclick = () => { A.show(); send('show'); };
+  $('bShoot').onclick = () => { A.shoot(); send('shoot'); };
+  $('bHide').onclick = () => { A.hide(); send('hide'); };
+  if (DOCK) status('ここで押すと、配信画面に出ます');
+  wsConnect(m => { if (m.saved) status('📁 保存しました：' + String(m.saved).replace(/[<>&]/g, '')); },
+    s => { if (s === 'ok') status('<b>✅ OBSとつながりました</b>（パシャ！で写真がPCに保存されます）'); else if (s === 'pw') status('⚠ OBSのパスワードがちがうみたいです'); });
+
+  // settings
+  const urls = () => {
+    const p = new URLSearchParams({ obs: 1, cd: cfg.cd, snd: cfg.snd });
+    const h = pw ? '#' + new URLSearchParams({ pw, port }).toString() : '';
+    $('obsUrl').value = BASE + '?' + p + h; $('dockUrl').value = BASE + '?dock=1' + h;
+  };
+  function chips(id, opts, key) {
+    $(id).innerHTML = '';
+    opts.forEach(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.className = String(cfg[key]) === String(v) ? 'on' : '';
+      b.onclick = () => { cfg[key] = v; saveCfg(); urls(); chips(id, opts, key); send('cfg'); }; $(id).append(b); });
+  }
+  chips('cd', [[3, '3秒'], [5, '5秒'], [10, '10秒']], 'cd');
+  chips('snd', [['on', 'あり'], ['off', 'なし']], 'snd');
+  $('pw').value = pw; $('port').value = port;
+  $('pw').onchange = $('port').onchange = () => { pw = $('pw').value.trim(); port = +$('port').value || 4455; saveCfg(); urls(); const old = ws; ws = null; wsReady = false; if (old) { try { old.close(); } catch (e) { } } wsConnect(); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const i = $(b.dataset.copy); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(() => document.execCommand('copy')); b.textContent = 'コピーしました'; setTimeout(() => b.textContent = 'コピー', 1500); });
+  urls();
+  $('share').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent('配信中にボタンを押すと、VTuberがスマホで自撮りしてるみたいになるOBSツール📸\nカウントダウン・ピント枠・カシャッの音つき\n\n#配信でパシャ #毎日配信ツール') + '&url=' + encodeURIComponent(BASE);
+})();
+</script>
+</body>
+</html>

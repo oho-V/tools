@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雑談ネタガチャ｜話すことに困ったら回すだけ・無料・登録なし</title>
+<meta name="description" content="ボタンを押すとカプセルから雑談のお題が出てくる。お題は自由に編集OK。同じネタは全部出るまで出ない。OBSにも映せる。無料・登録なし。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="雑談ネタガチャ｜話すことに困ったら、回すだけ">
+<meta property="og:description" content="ボタンを押すとカプセルから雑談のお題が出てくる。お題は自由に編集OK。同じネタは全部出るまで出ない。無料・登録なし・OBS対応。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day04/ogp.png">
+<meta property="og:url" content="https://oho-v.github.io/tools/day04/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+  :root {
+    --paper: #f4efe4; --card: #fffdf7; --ink: #26305a; --sub: #7d7f93; --red: #e5533c; --line: 0.16em;
+    --maru: 'Zen Maru Gothic', system-ui, sans-serif; --dela: 'Dela Gothic One', 'Zen Maru Gothic', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--maru); color: var(--ink); min-height: 100vh;
+    background: var(--paper) linear-gradient(rgba(38,48,90,0.045) 1px, transparent 1px) 0 0 / 100% 28px; }
+  a { color: inherit; }
+  .brand { position: absolute; top: 10px; right: 14px; font-size: 12px; opacity: 0.55; }
+  .brand a { text-decoration: none; }
+  main { max-width: 560px; margin: 0 auto; padding: 34px 16px 20px; text-align: center; }
+  .en { margin: 0 0 4px; font: 700 11px var(--maru); letter-spacing: 0.32em; color: var(--red); }
+  h1 { margin: 0; font: 400 clamp(28px, 8.4vw, 42px) var(--dela); letter-spacing: 0.02em; line-height: 1.15; }
+  h1 span { color: var(--red); }
+  .lead { margin: 8px 0 20px; color: var(--sub); font-size: 14px; font-weight: 700; }
+
+  /* ---------- capsule machine (flat, outlined) ---------- */
+  .machine { position: relative; width: 12em; margin: 0 auto; font-size: clamp(11px, 3.6vw, 15px); }
+  .dome { position: relative; width: 12em; height: 10.4em; border-radius: 6em 6em 0.8em 0.8em; overflow: hidden; background: #e3ecee; border: var(--line) solid var(--ink); }
+  .dome::after { content: ''; position: absolute; left: 1.3em; top: 1.3em; width: 1.2em; height: 3em; border-radius: 1em; background: #fff; opacity: 0.85; transform: rotate(28deg); }
+  .ball { position: absolute; width: 2.8em; height: 2.8em; border-radius: 50%; border: var(--line) solid var(--ink); background: linear-gradient(180deg, var(--c) 0 50%, var(--card) 50% 100%); }
+  .base { position: relative; height: 7em; margin-top: -0.16em; border-radius: 0.5em 0.5em 0.9em 0.9em; background: var(--red); border: var(--line) solid var(--ink); box-shadow: 0.3em 0.3em 0 var(--ink); }
+  .base .lbl { position: absolute; left: 0.8em; top: 0.8em; padding: 0.15em 0.55em; border-radius: 0.3em; background: #f2c14e; border: var(--line) solid var(--ink); font: 400 0.95em var(--dela); }
+  .knob { position: absolute; right: 1.3em; top: 1em; width: 3.2em; height: 3.2em; border-radius: 50%; background: var(--card); border: var(--line) solid var(--ink); }
+  .knob i { position: absolute; left: 50%; top: 0.3em; bottom: 0.3em; width: 0.75em; margin-left: -0.375em; border-radius: 0.4em; background: var(--ink); }
+  .slot { position: absolute; left: 1em; bottom: 0.8em; width: 3.8em; height: 2.2em; border-radius: 0.4em; background: var(--ink); }
+
+  /* ---------- controls ---------- */
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 22px 0 14px; }
+  .chip { border: 2px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: 700 13px var(--maru); cursor: pointer; }
+  .chip.on { background: var(--ink); color: var(--card); }
+  .chip.on::before { content: ''; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; border-radius: 50%; background: var(--c); vertical-align: 0.05em; }
+  .spin { display: block; width: 100%; max-width: 300px; margin: 0 auto; padding: 14px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--red); color: var(--card); font: 400 22px var(--dela); letter-spacing: 0.3em; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+  .spin:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  .spin:disabled { cursor: default; transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  .keyhint { margin: 10px 0 0; font-size: 12px; color: var(--sub); }
+
+  /* ---------- result ticket (shared with OBS) ---------- */
+  .stage { position: relative; min-height: 11em; display: flex; align-items: center; justify-content: center; }
+  #result { font-size: clamp(12px, 3.7vw, 16px); margin-top: 16px; }
+  .cap { position: absolute; left: 50%; top: 50%; width: 4.6em; height: 4.6em; margin: -2.3em 0 0 -2.3em; z-index: 2; }
+  .cap b { position: absolute; left: 0; width: 4.6em; height: 2.3em; border: 0.16em solid var(--ink); }
+  .cap .top { top: 0; border-radius: 2.3em 2.3em 0 0; background: var(--c); border-bottom-width: 0.08em; }
+  .cap .bot { bottom: 0; border-radius: 0 0 2.3em 2.3em; background: var(--card); border-top-width: 0.08em; }
+  .tk { width: 100%; max-width: 31em; filter: drop-shadow(0.28em 0.28em 0 var(--ink)); opacity: 0; text-align: left; }
+  .tkin { display: flex; min-height: 7.4em; background: var(--card); border-radius: 0.7em; box-shadow: inset 0 0 0 0.14em var(--ink);
+    -webkit-mask: radial-gradient(circle at 5.6em 0, #0000 0.62em, #000 0.64em) top / 100% 51% no-repeat, radial-gradient(circle at 5.6em 100%, #0000 0.62em, #000 0.64em) bottom / 100% 51% no-repeat;
+            mask: radial-gradient(circle at 5.6em 0, #0000 0.62em, #000 0.64em) top / 100% 51% no-repeat, radial-gradient(circle at 5.6em 100%, #0000 0.62em, #000 0.64em) bottom / 100% 51% no-repeat; }
+  .stub { flex: 0 0 5.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; padding: 0.8em 0.3em; background: var(--c); border-radius: 0.7em 0 0 0.7em; box-shadow: inset 0.14em 0.14em 0 var(--ink), inset 0 -0.14em 0 var(--ink); color: var(--card); }
+  .stub .cat { writing-mode: vertical-rl; white-space: nowrap; font-weight: 900; font-size: 0.95em; letter-spacing: 0.1em; }
+  .stub .cat.long { font-size: 0.78em; letter-spacing: 0.04em; }
+  .stub .no { font: 400 0.72em var(--dela); letter-spacing: 0.05em; }
+  .tbody { flex: 1; min-width: 0; padding: 1em 1.3em 1em 1.2em; border-left: 0.14em dashed var(--ink); display: flex; flex-direction: column; justify-content: center; }
+  .tbody .t { margin: 0; font-size: 1.6em; font-weight: 900; line-height: 1.38; word-break: auto-phrase; overflow-wrap: anywhere; }
+  .tbody .h { margin: 0.35em 0 0; font-size: 0.85em; font-weight: 700; color: var(--sub); }
+  .tks { display: flex; flex-direction: column; align-items: center; gap: 0.7em; width: 100%; }
+  .leftb { margin: 0; padding: 0.25em 0.9em; border-radius: 999px; background: var(--ink); color: var(--card); font-weight: 900; font-size: 0.9em; opacity: 0; }
+  .spinsleft { margin: 10px 0 0; font-weight: 900; font-size: 14px; color: var(--red); }
+  .spinsleft.out { color: var(--sub); }
+  .opts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 2px 0 6px; }
+  .opts .chip { padding: 4px 11px; font-size: 12px; }
+  .opts .in { width: 5.5em; padding: 4px 8px; font-size: 13px; }
+  .empty { color: var(--sub); font-size: 0.95em; font-weight: 700; }
+  .left { margin: 12px 0 0; font-size: 12px; color: var(--sub); }
+
+  /* ---------- panels ---------- */
+  details { margin: 18px auto 0; max-width: 520px; text-align: left; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 2px 14px; }
+  details[open] { padding-bottom: 12px; }
+  summary { cursor: pointer; padding: 11px 0; font-weight: 900; font-size: 15px; }
+  details p, details li { font-size: 13px; line-height: 1.7; }
+  details ol { padding-left: 1.3em; margin: 0 0 8px; }
+  .etabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 10px; }
+  .etabs .chip { padding: 4px 10px; font-size: 12px; }
+  label.f { display: block; font-size: 12px; font-weight: 700; color: var(--sub); margin: 8px 0 4px; }
+  .in, textarea { width: 100%; border: 2px solid #c9c6cf; border-radius: 8px; padding: 7px 10px; font: 500 14px var(--maru); color: var(--ink); background: #fff; }
+  .in:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  textarea { min-height: 200px; line-height: 1.7; resize: vertical; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; }
+  .row input { flex: 1; min-width: 0; border: 2px solid #c9c6cf; border-radius: 8px; padding: 7px 8px; font: 12px monospace; color: var(--ink); background: #fff; }
+  .mini { border: 2px solid var(--ink); border-radius: 8px; padding: 6px 12px; background: var(--ink); color: var(--card); font: 700 13px var(--maru); cursor: pointer; white-space: nowrap; }
+  .mini.sub { background: var(--card); color: var(--ink); }
+  .note { color: var(--sub); font-size: 12px; }
+  .cnt { margin-left: auto; font-size: 12px; color: var(--sub); }
+  footer { text-align: center; font-size: 12px; color: var(--sub); padding: 24px 16px 30px; line-height: 1.8; }
+
+  /* ---------- OBS display ---------- */
+  body.obs { background: transparent !important; overflow: hidden; }
+  body.obs > *:not(#obsStage) { display: none !important; }
+  #obsStage { display: none; }
+  body.obs #obsStage { display: flex; position: fixed; left: 50%; bottom: 7vh; width: 64vw; transform: translateX(-50%); font-size: 2.6vh; min-height: 16em; align-items: flex-end; }
+  body.obs #obsStage.multi { font-size: 2.1vh; }
+  body.demobg { background: var(--paper) !important; }
+
+  /* ---------- OGP card ---------- */
+  body.cardmode { width: 1200px; height: 630px; overflow: hidden; }
+  body.cardmode > *:not(#og) { display: none !important; }
+  #og { display: none; }
+  body.cardmode #og { display: block; position: relative; width: 1200px; height: 630px; }
+  #og .machine { position: absolute; left: 80px; top: 78px; font-size: 26px; }
+  #og .ogcard { position: absolute; left: 420px; top: 300px; font-size: 21px; width: 650px; transform: rotate(-1.5deg); }
+  #og .ogcard .tk { opacity: 1; }
+  #og .ttl { position: absolute; right: 80px; top: 70px; text-align: right; }
+  #og .ttl .en { font-size: 18px; margin-bottom: 8px; }
+  #og .ttl b { display: block; font: 400 82px var(--dela); line-height: 1.1; }
+  #og .ttl b span { color: var(--red); }
+  #og .ttl i { display: block; font-style: normal; font-size: 28px; font-weight: 700; color: var(--sub); margin-top: 12px; }
+  #og .feat { position: absolute; right: 80px; bottom: 36px; font-size: 21px; color: var(--sub); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="brand"><a href="../">#毎日配信ツール</a></div>
+<main>
+  <p class="en">ZATSUDAN NETA GACHA</p>
+  <h1>雑談ネタ<span>ガチャ</span></h1>
+  <p class="lead">話すことに困ったら、回すだけ。</p>
+
+  <div class="machine" id="machine">
+    <div class="dome" id="dome"></div>
+    <div class="base"><span class="lbl">ネタ</span><div class="knob" id="knob"><i></i></div><div class="slot"></div></div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <button type="button" class="spin" id="spin">回す</button>
+  <p class="spinsleft" id="spinsLeft" hidden></p>
+  <p class="keyhint">スペースキーでも回せます</p>
+
+  <div class="stage" id="result"><p class="empty">ここにお題が出てきます</p></div>
+  <p class="left" id="left"></p>
+
+  <details id="countBox">
+    <summary>⚙️ 回数の設定</summary>
+    <label class="f">1回で出すお題の数</label>
+    <div class="opts" id="optPer"></div>
+    <p class="note">2こ・3こにすると、出たお題の中から話したいものを選べます。</p>
+    <label class="f">回せる回数</label>
+    <div class="opts" id="optLimit"></div>
+    <p class="note">「10回まで」などにすると、ボタンの下にのこりの回数が出ます。使い切ると回せなくなります。</p>
+    <div class="row"><button type="button" class="mini" id="resetSpent">回した回数をリセット</button><button type="button" class="mini sub" id="resetUsed">出たお題の記録をリセット</button></div>
+    <p class="note">配信の始めに「回した回数をリセット」を押すのがおすすめ。「出たお題の記録をリセット」を押すと、前に出たお題もまた出るようになります。</p>
+  </details>
+
+  <details id="editBox">
+    <summary>✏️ お題を編集する</summary>
+    <p>お題は1行に1つ。消す・書きかえる・足す、どれも自由です。視聴者さんから募集したネタを入れるのもおすすめ。</p>
+    <div class="etabs" id="etabs"></div>
+    <label class="f" for="eName">種類の名前</label>
+    <input class="in" id="eName" maxlength="12">
+    <label class="f" for="eList">お題（1行に1つ）</label>
+    <textarea id="eList"></textarea>
+    <div class="row"><button type="button" class="mini sub" id="eReset">この種類を最初の状態に戻す</button><span class="cnt" id="eCnt"></span></div>
+    <p class="note">お題が0こになった種類は、上のボタンに出なくなります。編集した内容は、このブラウザの中だけに保存されます。</p>
+  </details>
+
+  <details>
+    <summary>🎥 OBSに映す（使う人だけ）</summary>
+    <ol>
+      <li>OBSの「ドック」→「カスタムブラウザドック」に、<b>回す用URL</b>を貼る（OBSの中でガチャを回せるようになります）</li>
+      <li>「ソース」の＋ →「ブラウザ」に、<b>映す用URL</b>を貼る（幅1920・高さ1080）</li>
+      <li>位置や大きさは、OBSの画面でドラッグして調整</li>
+    </ol>
+    <p><b>回す用URL</b>（ドックに貼る）</p>
+    <div class="row"><input readonly id="dockUrl"><button type="button" class="mini" data-copy="dockUrl">コピー</button></div>
+    <p><b>映す用URL</b>（ブラウザソースに貼る）</p>
+    <div class="row"><input readonly id="obsUrl"><button type="button" class="mini" data-copy="obsUrl">コピー</button></div>
+    <div class="row"><button type="button" class="mini sub" id="clearObs">配信画面からお題を消す</button></div>
+    <p class="note">※ふつうのブラウザ（ChromeやEdge）で回した分はOBSには出ません。OBSのドックで回してください。お題の編集も、OBSのドックの中でしてください。</p>
+  </details>
+</main>
+<footer>
+  <a href="../">#毎日配信ツール</a> Day4<br>
+  入力した内容は、このブラウザの中だけに保存されます（どこにも送信されません）。
+</footer>
+
+<div class="stage" id="obsStage"></div>
+
+<div id="og">
+  <div class="machine" id="ogMachine"></div>
+  <div class="ogcard" id="ogCard"></div>
+  <div class="ttl"><p class="en">ZATSUDAN NETA GACHA</p><b>雑談ネタ<span>ガチャ</span></b><i>話すことに困ったら、回すだけ。</i></div>
+  <div class="feat">お題は自由に編集OK ・ 無料・登録なし ・ OBS対応</div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+
+  // built-in categories (names and topics can be edited by the user; these are the defaults)
+  const CATS = {
+    yuru:    { n: 'ゆるトーク',   c: '#e8708f', h: '思いつくまま話してみよう' },
+    omoide:  { n: '思い出',       c: '#e2a429', h: 'エピソードをひとつ話してみよう' },
+    moshimo: { n: 'もしも',       c: '#3f86c6', h: '理由もいっしょに話してみよう' },
+    kiku:    { n: 'みんなに聞く', c: '#3c9d6c', h: 'コメントで答えてもらおう' },
+    mine:    { n: 'マイネタ',     c: '#8a6cc9', h: '' }
+  };
+  const ORDER = ['yuru', 'omoide', 'moshimo', 'kiku', 'mine'];
+  const TOPICS = {
+    yuru: ['最近ハマっている食べ物', '朝ごはんはパン派？ごはん派？', '最近買ってよかったもの', '休みの日の理想の過ごし方', 'コンビニで絶対に買うもの',
+      '最近ちょっと笑ったこと', '寝る前にやっていること', '好きなおにぎりの具', '推しているお菓子', '部屋でいちばんお気に入りの物',
+      '最近見た夢の話', '冬にやりたいこと', '自分へのごほうびといえば', '最近覚えた言葉・知識', 'お風呂で何してる？',
+      '苦手だけど克服したいもの', '好きな季節とその理由', '最近のマイブーム', 'スマホのホーム画面の話', '好きな飲み物ベスト3',
+      'これだけは毎日やっていること', '最近ちょっとだけ頑張ったこと', '得意料理（または作れそうなもの）', '最近気になっているゲーム', 'いま机の上にあるもの'],
+    omoide: ['子どものころの夢', '初めて遊んだゲームの思い出', '給食の思い出', 'いちばん印象に残っている旅行', '昔ハマっていた遊び',
+      '初めて配信した日のこと', '昔の自分に言いたいこと', '忘れられない失敗談', '人生でいちばん笑った日', '昔好きだったアニメ・番組',
+      '小さいころ怖かったもの', '夏休みの思い出', '最近いちばん感動したこと', '初めて自分で買った物', '学校行事でいちばん好きだったもの',
+      '昔集めていたもの', '昔の自分の口ぐせ', '思い出に残っている誕生日', '言われてうれしかった言葉', '今だから言える話'],
+    moshimo: ['もしも1日だけ透明人間になれたら', 'もしも無人島に1つだけ持っていくなら', 'もしも10億円もらったら', 'もしも動物と話せたら、何を聞く？', 'もしも明日から別の仕事をするなら',
+      'もしも魔法が1つだけ使えたら', 'もしも過去に戻れるなら何歳に？', 'もしも自分のお店を開くなら', 'もしも1か月休みがあったら', 'もしも空を飛べたらどこへ行く？',
+      'もしもゲームの世界に入れるなら', 'もしも名前を変えられるなら', 'もしもペットを飼うなら', 'もしも自分が魔王だったら', 'もしも宇宙に行けたら最初にすること',
+      'もしもタイムカプセルに1つ入れるなら', 'もしも毎日1つ食べ物が無料になるなら', 'もしも自分の取扱説明書を書くなら', 'もしも超能力が1つもらえるなら', 'もしも1日だけ子どもに戻れたら'],
+    kiku: ['みんなの今日のごはんは？', 'みんなは今なにしながら見てる？', 'みんなの最近のマイブームは？', 'みんなの好きなおにぎりの具は？', '朝型？夜型？',
+      '犬派？猫派？', 'みんなが今いちばん欲しいものは？', 'みんなのおすすめのお菓子は？', '最近見て良かった動画・アニメは？', 'みんなはいつも何時に寝る？',
+      '甘いもの派？しょっぱいもの派？', 'みんなの好きな季節は？', '休みの日はインドア？アウトドア？', '最近あったちょっといいことは？', '今年がんばったことを教えて',
+      'みんなの好きな色は？', 'この配信を見る前に何してた？', 'みんなのおすすめの曲は？', '次の配信でやってほしいことは？', '最近ちょっと困っていること（みんなで考えよう）'],
+    mine: []
+  };
+  const BALLS = [['#e8708f', 0.5, 6.4], ['#e2a429', 3.2, 6.9], ['#3f86c6', 6.0, 6.6], ['#3c9d6c', 8.7, 6.8], ['#8a6cc9', 1.7, 3.9], ['#f2c14e', 4.6, 4.2],
+                 ['#e8708f', 7.5, 4.0], ['#3f86c6', 3.1, 1.5], ['#3c9d6c', 6.0, 1.4], ['#e2a429', 9.0, 3.4]];
+
+  const KEY = 'zatsuneta-v1', LIVE = 'zatsuneta-live';
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!st || typeof st !== 'object') st = {};
+  if (!Array.isArray(st.used)) st.used = [];
+  if (!st.edit || typeof st.edit !== 'object') st.edit = {};
+  if (typeof st.mine === 'string') {   // v1 "my topics" box -> edit.mine
+    if (st.mine.trim() && !st.edit.mine) st.edit.mine = { list: st.mine.split('\n').map(s => s.trim()).filter(Boolean) };
+    delete st.mine;
+  }
+  if (!st.cat) st.cat = 'all';
+  if (!(st.n >= 0)) st.n = 0;
+  st.per = [1, 2, 3].includes(st.per) ? st.per : 1;          // topics per spin
+  st.limit = st.limit > 0 ? Math.min(999, st.limit | 0) : 0;  // spins allowed (0 = no limit)
+  st.spent = st.spent > 0 ? st.spent | 0 : 0;                 // spins used since the last reset
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+  const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+  const nameOf = c => (st.edit[c] && st.edit[c].n) || CATS[c].n;
+  const listOf = c => (st.edit[c] && Array.isArray(st.edit[c].list) ? st.edit[c].list : TOPICS[c]).map(s => String(s).trim().slice(0, 80)).filter(Boolean).slice(0, 500);
+  function pool(cat) {
+    const out = [];
+    ORDER.forEach(c => { if (cat === 'all' || cat === c) listOf(c).forEach(t => out.push({ c, t })); });
+    return out;
+  }
+  const keyOf = it => it.c + '|' + it.t;
+  const pad = n => String(n % 1000).padStart(3, '0');
+
+  // ---------- shared reveal: capsule falls, splits, ticket appears ----------
+  function ticketEl(it) {
+    const cat = CATS[it.c] || CATS.mine;
+    const tk = document.createElement('div'); tk.className = 'tk'; tk.style.setProperty('--c', cat.c);
+    tk.innerHTML = '<div class="tkin"><div class="stub"><span class="cat"></span><span class="no"></span></div><div class="tbody"><p class="t"></p></div></div>';
+    const cn = tk.querySelector('.cat'); cn.textContent = it.n || cat.n;
+    if (cn.textContent.length > 5) cn.classList.add('long');
+    tk.querySelector('.no').textContent = 'No.' + pad(it.no || 1);
+    tk.querySelector('.t').textContent = it.t;
+    if (cat.h && !it.custom) { const h = document.createElement('p'); h.className = 'h'; h.textContent = cat.h; tk.querySelector('.tbody').append(h); }
+    return tk;
+  }
+  function capEl(color) {
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.style.setProperty('--c', color);
+    cap.innerHTML = '<b class="top"></b><b class="bot"></b>';
+    return cap;
+  }
+  // items: one or more topics. left: remaining spins to show (or null)
+  function reveal(host, items, left) {
+    if (!Array.isArray(items)) items = [items];
+    const cat = CATS[items[0].c] || CATS.mine;
+    host.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'tks';
+    const tks = items.map(ticketEl); wrap.append(...tks);
+    if (left != null) { const b = document.createElement('p'); b.className = 'leftb'; b.textContent = left > 0 ? `のこり ${left} 回` : '今日はこれで最後！'; wrap.prepend(b); tks.push(b); }
+    const cap = capEl(cat.c);
+    host.append(wrap, cap);
+    tks.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(0.8em) scale(0.92)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 360, delay: 860 + i * 160, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'forwards' }));
+    cap.animate([{ transform: 'translateY(-8em) rotate(-50deg)' }, { transform: 'translateY(0) rotate(0deg)', offset: 0.6 }, { transform: 'translateY(-1em) rotate(10deg)', offset: 0.8 }, { transform: 'translateY(0) rotate(0deg)' }],
+      { duration: 620, easing: 'ease-in', fill: 'forwards' });
+    const top = cap.querySelector('.top'), bot = cap.querySelector('.bot');
+    top.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-1.2em, -3em) rotate(-35deg)', opacity: 0 }], { duration: 420, delay: 820, easing: 'ease-out', fill: 'forwards' });
+    bot.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(1.2em, 2.4em) rotate(25deg)', opacity: 0 }], { duration: 420, delay: 820, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => cap.remove(), 1400);
+  }
+  const SAMPLE = { c: 'moshimo', t: 'もしも1日だけ透明人間になれたら', no: 24 };
+  const SAMPLES = [SAMPLE, { c: 'kiku', t: '犬派？猫派？', no: 25 }, { c: 'omoide', t: '子どものころの夢', no: 26 }];
+
+  // ---------- OBS display ----------
+  if (q.get('obs') === '1') {
+    document.body.classList.add('obs');
+    if (q.get('bg') === 'demo') document.body.classList.add('demobg');
+    const stage = $('obsStage');
+    let last = '';
+    const show = s => {
+      if (!s || !s.ts || s.ts === last) return;
+      last = s.ts;
+      if (s.clear) { const c = stage.querySelector('.tks'); if (c) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }); return; }
+      const list = (Array.isArray(s.items) ? s.items : [s.it]).filter(it => it && typeof it.t === 'string').slice(0, 3)
+        .map(it => ({ c: CATS[it.c] ? it.c : 'mine', t: it.t.slice(0, 80), n: typeof it.n === 'string' ? it.n.slice(0, 12) : '', no: it.no | 0, custom: !!it.custom }));
+      if (!list.length) return;
+      stage.classList.toggle('multi', list.length > 1);
+      reveal(stage, list, typeof s.left === 'number' ? s.left : null);
+    };
+    if (q.get('demo') === '1') { const n = Math.min(3, Math.max(1, +q.get('per') || 1)); stage.classList.toggle('multi', n > 1); setTimeout(() => reveal(stage, SAMPLES.slice(0, n), q.get('left') ? +q.get('left') : null), 300); return; }
+    let first = null; try { first = JSON.parse(localStorage.getItem(LIVE)); } catch (e) {}
+    if (first && Date.now() - first.ts < 30 * 60 * 1000 && !first.clear) show(first);
+    window.addEventListener('storage', e => { if (e.key === LIVE) { try { show(JSON.parse(e.newValue)); } catch (x) {} } });
+    try { new BroadcastChannel('zatsuneta').onmessage = e => show(e.data); } catch (e) {}
+    return;
+  }
+  let bc = null; try { bc = new BroadcastChannel('zatsuneta'); } catch (e) {}
+  const send = s => { s.ts = Date.now(); try { localStorage.setItem(LIVE, JSON.stringify(s)); } catch (e) {} if (bc) bc.postMessage(s); };
+
+  function buildMachine(dome) {
+    BALLS.forEach(([c, x, y], i) => {
+      const b = document.createElement('span'); b.className = 'ball';
+      b.style.cssText = `--c:${c};left:${x}em;top:${y}em;transform:rotate(${(i * 47) % 360}deg)`;
+      dome.append(b);
+    });
+  }
+
+  // ---------- OGP card ----------
+  if (q.get('card') === '1') {
+    document.body.classList.add('cardmode');
+    const m = $('machine').cloneNode(true);
+    m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    m.id = 'ogMachine'; $('ogMachine').replaceWith(m);
+    buildMachine(m.querySelector('.dome'));
+    $('ogCard').append(ticketEl(SAMPLE));
+    return;
+  }
+
+  buildMachine($('dome'));
+
+  // ---------- category chips ----------
+  function renderChips() {
+    const chips = $('chips'); chips.innerHTML = '';
+    const list = [['all', 'ぜんぶ', '#e5533c']].concat(ORDER.filter(c => listOf(c).length).map(c => [c, nameOf(c), CATS[c].c]));
+    if (!list.some(l => l[0] === st.cat)) st.cat = 'all';
+    list.forEach(([k, n, c]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (st.cat === k ? ' on' : ''); b.textContent = n; b.style.setProperty('--c', c);
+      b.onclick = () => { st.cat = k; save(); renderChips(); renderLeft(); };
+      chips.append(b);
+    });
+  }
+  function renderLeft() {
+    const p = pool(st.cat), used = new Set(st.used);
+    const left = p.filter(it => !used.has(keyOf(it))).length;
+    $('left').textContent = p.length ? `まだ出ていないお題 ${left} / ${p.length}（全部出るまで同じお題は出ません）` : 'お題がありません。「お題を編集する」から足してください';
+    const sl = spinsLeft();
+    $('spin').disabled = !p.length || sl <= 0;
+    $('spinsLeft').hidden = !st.limit;
+    $('spinsLeft').textContent = sl > 0 ? `のこり ${sl} 回（${st.limit}回まで）` : `${st.limit}回 回しきりました。「回数の設定」でリセットできます`;
+    $('spinsLeft').classList.toggle('out', sl <= 0);
+  }
+
+  // ---------- spin ----------
+  let busy = false;
+  const DEMO = q.get('demo') === '1';   // promo recordings: fixed topics, nothing saved
+  const spinsLeft = () => st.limit ? Math.max(0, st.limit - st.spent) : Infinity;
+  // pick one topic not drawn yet (and not in `taken`); starts over when everything has been drawn
+  function pickOne(p, taken) {
+    const used = new Set(st.used);
+    let cand = p.filter(it => !used.has(keyOf(it)) && !taken.has(keyOf(it)));
+    if (!cand.length) {
+      const keys = new Set(p.map(keyOf)), prev = st.used[st.used.length - 1];
+      st.used = st.used.filter(k => !keys.has(k));
+      cand = p.filter(it => !taken.has(keyOf(it)));
+      if (cand.length > 1) cand = cand.filter(it => keyOf(it) !== prev);   // never the same one twice in a row
+    }
+    return cand.length ? cand[rand(cand.length)] : null;
+  }
+  function spin() {
+    if (busy) return;
+    const p = pool(st.cat);
+    if (!p.length || spinsLeft() <= 0) return;
+    let items = [];
+    if (DEMO) items = SAMPLES.slice(0, st.per);
+    else {
+      const taken = new Set();
+      for (let i = 0; i < st.per; i++) {
+        const pick = pickOne(p, taken);
+        if (!pick) break;
+        taken.add(keyOf(pick)); st.used.push(keyOf(pick)); st.n++;
+        const edited = !!(st.edit[pick.c] && st.edit[pick.c].list);
+        items.push({ c: pick.c, t: pick.t, n: nameOf(pick.c), no: st.n, custom: edited && !TOPICS[pick.c].includes(pick.t) });
+      }
+      st.used = st.used.slice(-3000);
+      if (st.limit) st.spent++;
+      save();
+    }
+    const left = st.limit && !DEMO ? spinsLeft() : null;
+    busy = true; $('spin').disabled = true;
+    $('knob').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 600, easing: 'ease-in-out' });
+    $('dome').querySelectorAll('.ball').forEach((b, i) => {
+      const base = b.style.transform;
+      b.animate([{ transform: base }, { transform: `translate(${(i % 3 - 1) * 0.5}em, -${0.6 + (i % 4) * 0.3}em) ${base}` }, { transform: base }, { transform: `translate(${(1 - i % 3) * 0.4}em, -0.4em) ${base}` }, { transform: base }], { duration: 600, easing: 'ease-in-out' });
+    });
+    setTimeout(() => {
+      reveal($('result'), items, null);
+      $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // narrow OBS docks: bring the topic into view
+      if (!DEMO) send({ items, left });
+      renderLeft();
+      setTimeout(() => { busy = false; renderLeft(); }, 1250 + items.length * 160);
+    }, 550);
+  }  $('spin').onclick = spin;
+  document.addEventListener('keydown', e => {
+    if ((e.code === 'Space' || e.key === ' ') && !/TEXTAREA|INPUT|BUTTON|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); spin(); }
+  });
+
+  // ---------- count settings ----------
+  function renderCounts() {
+    const per = $('optPer'); per.innerHTML = '';
+    [1, 2, 3].forEach(n => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (st.per === n ? ' on' : ''); b.textContent = n + 'こ'; b.style.setProperty('--c', '#e5533c');
+      b.onclick = () => { st.per = n; save(); renderCounts(); };
+      per.append(b);
+    });
+    const lim = $('optLimit'); lim.innerHTML = '';
+    const presets = [0, 5, 10, 20];
+    presets.forEach(n => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (st.limit === n ? ' on' : ''); b.textContent = n ? n + '回まで' : '無制限'; b.style.setProperty('--c', '#e5533c');
+      b.onclick = () => { st.limit = n; save(); renderCounts(); renderLeft(); };
+      lim.append(b);
+    });
+    const inp = document.createElement('input'); inp.className = 'in'; inp.type = 'number'; inp.min = 1; inp.max = 999; inp.placeholder = '自由';
+    inp.setAttribute('aria-label', '回数を自由に入れる');
+    if (st.limit && !presets.includes(st.limit)) inp.value = st.limit;
+    inp.onchange = () => { const v = Math.min(999, Math.max(0, parseInt(inp.value, 10) || 0)); st.limit = v; save(); renderCounts(); renderLeft(); };
+    const unit = document.createElement('span'); unit.className = 'note'; unit.textContent = '回まで';
+    lim.append(inp, unit);
+  }
+  $('resetSpent').onclick = () => { st.spent = 0; save(); renderLeft(); const b = $('resetSpent'), t = b.textContent; b.textContent = 'リセットしました'; setTimeout(() => b.textContent = t, 1300); };
+  $('resetUsed').onclick = () => { if (!confirm('出たお題の記録を消しますか？（前に出たお題も、また出るようになります）')) return; st.used = []; save(); renderLeft(); };
+
+  // ---------- editor ----------
+  let ecat = 'yuru';
+  function renderEditor() {
+    const tabs = $('etabs'); tabs.innerHTML = '';
+    ORDER.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (c === ecat ? ' on' : ''); b.style.setProperty('--c', CATS[c].c);
+      b.textContent = `${nameOf(c)}（${listOf(c).length}）`;
+      b.onclick = () => { ecat = c; renderEditor(); };
+      tabs.append(b);
+    });
+    $('eName').value = nameOf(ecat);
+    $('eList').value = listOf(ecat).join('\n');
+    $('eList').placeholder = ecat === 'mine' ? '例）最近いちばん笑った動画\n例）配信で今度やりたいゲーム' : '';
+    $('eCnt').textContent = `${listOf(ecat).length} こ`;
+    $('eReset').hidden = !st.edit[ecat];
+  }
+  function edit(field, val) {
+    const e = st.edit[ecat] || (st.edit[ecat] = {});
+    e[field] = val;
+    if ((!e.n || e.n === CATS[ecat].n) && (!e.list || e.list.join('\n') === TOPICS[ecat].join('\n'))) delete st.edit[ecat];
+    save(); renderChips(); renderLeft();
+    $('eCnt').textContent = `${listOf(ecat).length} こ`;
+    $('eReset').hidden = !st.edit[ecat];
+    const on = $('etabs').querySelector('.on'); if (on) on.textContent = `${nameOf(ecat)}（${listOf(ecat).length}）`;
+  }
+  $('eName').addEventListener('input', () => edit('n', $('eName').value.trim().slice(0, 12)));
+  $('eList').addEventListener('input', () => edit('list', $('eList').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 500)));
+  $('eReset').onclick = () => {
+    if (!confirm(`「${nameOf(ecat)}」を最初の状態に戻しますか？（書きかえたお題は消えます）`)) return;
+    delete st.edit[ecat]; save(); renderEditor(); renderChips(); renderLeft();
+  };
+
+  // ---------- OBS urls ----------
+  const base = location.href.split(/[?#]/)[0];
+  $('dockUrl').value = base;
+  $('obsUrl').value = base + '?obs=1';
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const inp = $(b.dataset.copy); inp.select();
+    try { await navigator.clipboard.writeText(inp.value); } catch (e) { document.execCommand('copy'); }
+    const t = b.textContent; b.textContent = 'コピーしました'; setTimeout(() => b.textContent = t, 1400);
+  });
+  $('clearObs').onclick = () => send({ clear: 1 });
+
+  save(); renderCounts(); renderEditor(); renderChips(); renderLeft();
+  if (DEMO) setTimeout(spin, 500);
+})();
+</script>
+</body>
+</html>

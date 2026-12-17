@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エンドロールメーカー｜配信のおわりに、来てくれたみんなの名前が映画みたいに流れる・無料</title>
+<meta name="description" content="配信のおわりに、来てくれた人の名前が映画のエンドロールみたいに流れるOBSツール。名前をコピペして「流す」を押すだけ。スペシャルサンクスなどの見出しも自由。無料・登録なし。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="エンドロールメーカー｜来てくれたみんなの名前が流れる">
+<meta property="og:description" content="配信のおわりに、来てくれた人の名前が映画のエンドロールみたいに流れるOBSツール。名前を貼って「流す」だけ。">
+<meta property="og:image" content="https://oho-v.github.io/tools/day08/ogp.png">
+<meta property="og:url" content="https://oho-v.github.io/tools/day08/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #f6f3fb; --card: #ffffff; --line: #e2daf0; --main: #6b4fd8; --gold: #e9c46a; --text: #2c2540; --muted: #7d7392; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif; line-height: 1.6; }
+  .brand { position: absolute; right: 12px; top: 8px; font-size: 12px; color: var(--muted); text-decoration: none; }
+  header { text-align: center; padding: 24px 14px 6px; }
+  header h1 { margin: 0; font-size: clamp(22px, 5.6vw, 34px); }
+  header h1 span { color: var(--main); }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 880px; margin: 0 auto; padding: 12px 14px 20px; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 26px rgba(60,40,120,.22);
+    background: radial-gradient(circle at 25% 35%, #ffb3c7 0, transparent 40%), radial-gradient(circle at 75% 60%, #9fd8ff 0, transparent 45%), linear-gradient(135deg, #ffe7c2, #d9c8ff); }
+  .stage::after { content: '配信画面'; position: absolute; left: 14px; top: 10px; font-size: 12px; color: rgba(0,0,0,.35); }
+  .host { position: absolute; inset: 0; overflow: hidden; }
+  .lab { font-size: 14px; font-weight: 700; margin: 14px 0 4px; }
+  .lab small { font-weight: 400; color: var(--muted); }
+  textarea { width: 100%; min-height: 170px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; font: inherit; font-size: 15px; resize: vertical; background: #fff; color: var(--text); }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--main); }
+  .count { font-size: 12px; color: var(--muted); text-align: right; }
+  .big { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 10px 0 6px; }
+  .big button { font-family: inherit; font-size: clamp(16px, 4.2vw, 21px); font-weight: 800; padding: 15px 6px; border-radius: 16px; border: 0; cursor: pointer; background: #fff; color: var(--text); box-shadow: 0 3px 0 var(--line), 0 0 0 2px var(--line) inset; }
+  .big button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .big button.go { background: var(--main); color: #fff; box-shadow: 0 3px 0 #4c33ad; }
+  .big button.go small { color: #e4dcff; }
+  .big button:active { transform: translateY(2px); }
+  .status { text-align: center; font-size: 13px; color: var(--muted); min-height: 1.6em; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p, details li { font-size: 14px; }
+  ol { padding-left: 1.3em; margin: 8px 0; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .row input[readonly] { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: #faf8ff; color: var(--muted); }
+  input[type=text] { width: 100%; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; }
+  .mini { font-family: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--main); background: #fff; color: var(--main); font-weight: 700; cursor: pointer; font-size: 13px; }
+  .sl { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { font-family: inherit; padding: 7px 12px; border-radius: 999px; border: 2px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; color: var(--text); }
+  .chips button.on { border-color: var(--main); color: var(--main); font-weight: 700; }
+  .note { font-size: 12px; color: var(--muted); }
+  .share { display: block; width: fit-content; margin: 16px auto 0; padding: 8px 18px; border-radius: 999px; background: #000; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 14px 28px; line-height: 1.8; }
+  footer a { color: var(--main); }
+
+  /* the credits (always laid out at 1920x1080, then scaled) */
+  .wrap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; opacity: 0; pointer-events: none; }
+  .dim { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(8,6,16,.82), rgba(0,0,0,.94)); }
+  .wrap.clear .dim { display: none; }
+  .roll { position: absolute; left: 0; top: 0; width: 1920px; text-align: center; color: #fff; will-change: transform;
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; text-shadow: 0 2px 10px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); }
+  .r-kick { font-size: 30px; letter-spacing: .5em; color: var(--gold); margin-bottom: 18px; }
+  .r-title { font-size: 104px; font-weight: 700; line-height: 1.25; padding: 0 160px; word-break: break-all; }
+  .r-sec { margin-top: 170px; }
+  .r-h { display: inline-block; font-size: 34px; letter-spacing: .3em; color: var(--gold); padding: 0 .2em 10px .5em; border-bottom: 2px solid rgba(233,196,106,.6); margin-bottom: 34px; }
+  .r-names { display: grid; justify-content: center; column-gap: 110px; row-gap: 4px; font-size: 46px; line-height: 1.75; }
+  .r-names div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px; }
+  .r-names.c1 div { max-width: 1500px; }
+  .r-names.big { font-size: 60px; }
+  .r-end { margin-top: 600px; padding-bottom: 40px; }
+  .r-end b { display: block; font-size: 82px; font-weight: 700; line-height: 1.3; padding: 0 160px; word-break: break-all; }
+  .r-end i { display: block; font-style: normal; font-size: 28px; letter-spacing: .5em; color: var(--gold); margin-top: 26px; }
+
+  /* dock: OBS's small panel shows only the names and buttons */
+  body.dock header, body.dock .stage, body.dock .share, body.dock footer, body.dock details, body.dock .brand, body.dock .hint { display: none; }
+  body.dock main { padding: 8px; }
+  body.dock .lab { margin-top: 0; }
+  body.dock textarea { min-height: 220px; font-size: 14px; }
+  /* overlay for the OBS browser source */
+  body.obs { background: transparent; overflow: hidden; }
+  body.obs > *:not(#ovhost) { display: none !important; }
+  #ovhost { display: none; }
+  body.obs #ovhost { display: block; position: fixed; inset: 0; overflow: hidden; }
+  /* share card */
+  body.cardmode { background: #000; }
+  body.cardmode > *:not(main) { display: none !important; }
+  body.cardmode main { padding: 0; max-width: none; }
+  body.cardmode main > *:not(.stage) { display: none !important; }
+  body.cardmode .stage { width: 1200px; height: 675px; border-radius: 0; box-shadow: none; }
+  body.cardmode .stage::after { display: none; }
+  .cardlabel { display: none; }
+  body.cardmode .cardlabel { display: block; position: absolute; left: 56px; top: 50px; background: rgba(255,255,255,.95); border-radius: 14px; padding: 12px 20px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  body.cardmode .cardlabel b { display: block; font-size: 40px; line-height: 1.2; }
+  body.cardmode .cardlabel b span { color: var(--main); }
+  body.cardmode .cardlabel i { display: block; font-style: normal; font-size: 18px; color: var(--muted); margin-top: 4px; }
+  body.cardmode .cardlabel em { display: inline-block; margin-top: 8px; font-style: normal; font-size: 15px; background: var(--main); color: #fff; padding: 2px 12px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<a class="brand" href="../">#毎日配信ツール</a>
+<header>
+  <h1>🎬 <span>エンドロール</span>メーカー</h1>
+  <p>配信のおわりに、来てくれたみんなの名前が<br>映画のエンドロールみたいに流れます。</p>
+</header>
+<main>
+  <div class="stage">
+    <div class="host" id="host"></div>
+    <div class="cardlabel"><b>🎬 <span>エンドロール</span><br>メーカー</b><i>来てくれたみんなの名前が、配信のおわりに流れる</i><em>OBS対応・名前を貼って「流す」だけ</em></div>
+  </div>
+
+  <div class="lab">来てくれた人の名前 <small>（1行に1人。コメント欄からコピペでもOK）</small></div>
+  <textarea id="names" spellcheck="false"></textarea>
+  <div class="count" id="count"></div>
+  <p class="note hint">【スペシャルサンクス】のように【 】でかこむと見出しになります。同じ名前は1回だけ流れます。</p>
+
+  <div class="big">
+    <button type="button" id="bPlay" class="go">▶ 流す<small>エンドロールを流す</small></button>
+    <button type="button" id="bStop">■ 止める<small>すぐ消す</small></button>
+  </div>
+  <div class="status" id="status">↑ ためしに「流す」を押してみてね</div>
+
+  <details open>
+    <summary>✏️ 文字と長さ</summary>
+    <div class="sl">いちばん上のタイトル</div>
+    <input type="text" id="title" maxlength="40">
+    <div class="sl">出演（自分の名前・空でもOK）</div>
+    <input type="text" id="cast" maxlength="40">
+    <div class="sl">さいごのことば</div>
+    <input type="text" id="end" maxlength="40">
+    <div class="sl">流れる長さ（BGMの長さに合わせてね）</div>
+    <div class="row"><input type="number" id="sec" min="5" max="600" step="1" inputmode="numeric" style="width:110px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;font:inherit;font-size:16px"> 秒 <span class="note">（5〜600秒）</span></div>
+    <div class="sl">うしろ</div>
+    <div class="chips" id="bg"></div>
+  </details>
+
+  <details open>
+    <summary>🎥 OBSで使う（はじめに1回だけ）</summary>
+    <ol>
+      <li>OBSの「ソース」の＋ →「ブラウザ」に、<b>映す用URL</b>を貼る（幅<b>1920</b>・高さ<b>1080</b>）。いちばん上に置く</li>
+      <li>OBSの「ドック」→「カスタムブラウザドック」に、<b>ボタン用URL</b>を貼る（名前は「エンドロール」など）</li>
+      <li>配信のおわりに、ドックに名前を貼って「▶ 流す」を押すだけ</li>
+    </ol>
+    <p><b>映す用URL</b>（ブラウザソースに貼る）</p>
+    <div class="row"><input readonly id="obsUrl"><button type="button" class="mini" data-copy="obsUrl">コピー</button></div>
+    <p><b>ボタン用URL</b>（カスタムブラウザドックに貼る）</p>
+    <div class="row"><input readonly id="dockUrl"><button type="button" class="mini" data-copy="dockUrl">コピー</button></div>
+    <p class="note">※名前・タイトル・長さは「流す」を押したときに配信画面へ送られるので、URLを貼りなおす必要はありません。ふつうのブラウザ（ChromeやEdge）で押した分はOBSには出ません。OBSのドックで押してください。</p>
+  </details>
+
+  <a class="share" id="share" target="_blank" rel="noopener">𝕏 このツールをシェア</a>
+</main>
+<footer>
+  <a href="../">#毎日配信ツール</a> Day8<br>
+  画面に重ねて表示するだけのツールです。入れた名前は、どこにも送信しません。<br>
+  名前と設定はこのブラウザの中だけに保存されます。
+</footer>
+<div id="ovhost"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const OBS = q.get('obs') === '1', CARD = q.get('card') === '1', DOCK = q.get('dock') === '1';
+  const BASE = 'https://oho-v.github.io/tools/day08/';
+  const KEY = 'oho-endroll-v1', LIVE = 'oho-endroll-live', CH = 'oho-endroll';
+  const SAMPLE = '【スペシャルサンクス】\nずんだ餅さん\n夜ふかしペンギン\nみかん大臣\n\n【来てくれたみんな】\nねこまる\nしろくま食堂\nあおいろ\nこんぺいとう\nゆずぽん\nたこさん\n星くず通信\nもちもち\nほうじ茶ラテ\nきのこの民\nかぜのこ\nはるまき\n初見です\nまったり勢\nぴよ\nおつかれさま隊';
+  const DEF = { title: '本日の配信', cast: '', end: 'ご視聴ありがとうございました', sec: 40, bg: 'dim' };
+  const str = (v, d, n) => typeof v === 'string' ? v.slice(0, n) : d;
+  const clean = c => ({ title: str(c.title, DEF.title, 40), cast: str(c.cast, DEF.cast, 40), end: str(c.end, DEF.end, 40),
+    sec: Number.isFinite(+c.sec) && +c.sec > 0 ? Math.min(600, Math.max(5, Math.round(+c.sec))) : DEF.sec, bg: c.bg === 'clear' ? 'clear' : 'dim' });
+  let cfg = { ...DEF }, text = SAMPLE;
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { cfg = clean({ ...DEF, ...s.cfg }); if (typeof s.text === 'string') text = s.text; } } catch (e) { }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cfg, text })); } catch (e) { } };
+
+  // ---------- names -> sections ----------
+  function parse(t) {
+    const out = [], seen = new Set(); let cur = null, total = 0;
+    for (const raw of String(t).slice(0, 20000).split(/\r?\n/)) {
+      const s = raw.trim(); if (!s) continue;
+      const m = s.match(/^[【\[［](.+?)[】\]］]$/);
+      if (m) { cur = { h: m[1].trim().slice(0, 30), n: [] }; out.push(cur); continue; }
+      for (let p of s.split(/[、,，]/)) {
+        p = p.trim().replace(/^[@＠]/, '').slice(0, 40); if (!p || seen.has(p) || total >= 600) continue;
+        if (!cur) { cur = { h: '来てくれたみんな', n: [] }; out.push(cur); }
+        seen.add(p); cur.n.push(p); total++;
+      }
+    }
+    return { secs: out.filter(x => x.n.length), total };
+  }
+
+  // ---------- the credits ----------
+  function makeRoll(host) {
+    const wrap = document.createElement('div'); wrap.className = 'wrap';
+    wrap.innerHTML = '<div class="dim"></div><div class="roll"></div>'; host.appendChild(wrap);
+    const roll = wrap.querySelector('.roll'), el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    let yEnd = 0, sec = 40, t0 = 0, playing = false, stopT = 0;
+    const fit = () => { wrap.style.transform = `scale(${host.clientWidth / 1920})`; };
+    addEventListener('resize', fit); fit();
+    function build(c, t) {
+      roll.innerHTML = ''; wrap.classList.toggle('clear', c.bg === 'clear'); sec = c.sec;
+      const top = el('div'); top.append(el('div', 'r-kick', 'ENDING CREDITS'), el('div', 'r-title', c.title || ' ')); roll.append(top);
+      if (c.cast.trim()) { const s = el('div', 'r-sec'); s.append(el('div', 'r-h', '出演'), el('br')); const g = el('div', 'r-names c1 big'); g.append(el('div', '', c.cast)); s.append(g); roll.append(s); }
+      const { secs } = parse(t);
+      for (const x of secs) {
+        const s = el('div', 'r-sec'); s.append(el('div', 'r-h', x.h), el('br'));
+        const cols = x.n.length <= 8 ? 1 : x.n.length <= 30 ? 2 : 3, g = el('div', 'r-names c' + cols);
+        g.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+        // fill column by column, like real credits read left-to-right per row
+        x.n.forEach(n => g.append(el('div', '', n))); s.append(g); roll.append(s);
+      }
+      const end = el('div', 'r-end'); end.append(el('b', '', c.end || ' '), el('i', '', 'THANK YOU FOR WATCHING')); roll.append(end);
+      yEnd = 540 - (end.offsetTop + end.offsetHeight / 2);
+    }
+    const ease = x => x < 0 ? 0 : x > 1 ? 1 : x;
+    function pose(t) {   // t = seconds since start
+      const k = ease((t - 0.6) / sec), y = 1080 + (yEnd - 1080) * k;
+      roll.style.transform = `translateY(${y.toFixed(1)}px)`;
+      const fadeIn = ease(t / 0.8), fadeOut = 1 - ease((t - sec - 0.6 - 3.5) / 1.2);
+      wrap.style.opacity = Math.min(fadeIn, fadeOut);
+      return fadeOut > 0;
+    }
+    function tick(now) {
+      if (!playing) return;
+      if (stopT) { const o = 1 - (now - stopT) / 500; wrap.style.opacity = Math.max(0, Math.min(+wrap.style.opacity, o)); if (o <= 0) { playing = false; return; } }
+      else if (!pose((now - t0) / 1000)) { playing = false; wrap.style.opacity = 0; if (api.onend) api.onend(); return; }
+      requestAnimationFrame(tick);
+    }
+    const api = {
+      play(c, t) { build(c, t); t0 = performance.now(); stopT = 0; if (!playing) { playing = true; requestAnimationFrame(tick); } },
+      stop() { if (playing && !stopT) stopT = performance.now(); },
+      still(c, t, y, x = 0, sec = -1) { playing = false; build(c, t); if (sec >= 0) y = 110 - roll.querySelectorAll('.r-sec')[sec].offsetTop; roll.style.transform = `translate(${x}px, ${y}px)`; wrap.style.opacity = 1; },
+      get playing() { return playing && !stopT; }, onend: null, fit
+    };
+    return api;
+  }
+
+  let lastTs = 0;
+  function handle(R, m) {
+    if (!m || !m.ts || m.ts === lastTs) return; lastTs = m.ts;
+    if (m.cmd === 'play') R.play(clean(m.cfg || {}), String(m.text || '')); else if (m.cmd === 'stop') R.stop();
+  }
+
+  // ---------- OBS browser source ----------
+  if (OBS) {
+    document.body.classList.add('obs');
+    const R = makeRoll($('ovhost')), born = Date.now();
+    addEventListener('storage', e => { if (e.key === LIVE) { try { const m = JSON.parse(e.newValue); if (m.ts > born) handle(R, m); } catch (x) { } } });
+    try { new BroadcastChannel(CH).onmessage = e => handle(R, e.data); } catch (e) { }
+    if (q.get('demo') === '1') setTimeout(() => R.play(cfg, text), 300);
+    return;
+  }
+
+  // ---------- page / dock / card ----------
+  if (DOCK) document.body.classList.add('dock');
+  const R = makeRoll($('host'));
+  if (CARD) { document.body.classList.add('cardmode'); setTimeout(() => { R.fit(); R.still(DEF, SAMPLE, 0, 300, 0); }, 50); return; }
+
+  const status = h => { $('status').innerHTML = h; };
+  const showStill = () => { if (!R.playing) R.still(cfg, text, 120); };
+  const count = () => { const n = parse(text).total; $('count').textContent = n ? `${n}人` : '名前を入れてね'; };
+  let bc = null; try { bc = new BroadcastChannel(CH); } catch (e) { }
+  const send = m => { m.ts = Date.now() + Math.random(); try { localStorage.setItem(LIVE, JSON.stringify(m)); } catch (e) { } if (bc) bc.postMessage(m); };
+  R.onend = () => { status(DOCK ? 'おわりました' : 'おわりました。もう一度「流す」で最初から'); showStill(); };
+
+  $('names').value = text;
+  $('names').oninput = () => { text = $('names').value; save(); count(); showStill(); };
+  // the dock and the page share the same storage: keep them in sync
+  addEventListener('storage', e => { if (e.key === KEY) { try { const s = JSON.parse(e.newValue); cfg = clean({ ...DEF, ...s.cfg }); if (typeof s.text === 'string' && s.text !== text) { text = s.text; $('names').value = text; } fill(); count(); showStill(); } catch (x) { } } });
+
+  $('bPlay').onclick = () => {
+    if (!parse(text).total) { status('⚠ 名前を1人以上入れてね'); return; }
+    R.play(cfg, text); send({ cmd: 'play', cfg, text });
+    status(DOCK ? '▶ 配信画面で流しています' : `▶ 流しています（${cfg.sec}秒）。OBSのドックで押すと配信画面に出ます`);
+  };
+  $('bStop').onclick = () => { R.stop(); send({ cmd: 'stop' }); status('■ 止めました'); setTimeout(showStill, 600); };
+  if (DOCK) status('ここで押すと、配信画面に出ます');
+
+  // settings
+  function chips(id, opts, key) {
+    $(id).innerHTML = '';
+    for (const [v, label] of opts) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', cfg[key] === v); b.onclick = () => { cfg[key] = v; save(); fill(); showStill(); }; $(id).append(b); }
+  }
+  function fill() {
+    for (const k of ['title', 'cast', 'end', 'sec']) if (document.activeElement !== $(k)) $(k).value = cfg[k];
+    chips('bg', [['dim', '暗くする（映画っぽい）'], ['clear', '透明（配信画面がそのまま見える）']], 'bg');
+  }
+  for (const k of ['title', 'cast', 'end']) $(k).oninput = () => { cfg[k] = $(k).value.slice(0, 40); save(); showStill(); };
+  $('sec').oninput = () => { const v = +$('sec').value; if ($('sec').value !== '' && v > 0) { cfg.sec = clean({ sec: v }).sec; save(); } };
+  $('sec').onchange = () => { cfg.sec = clean({ sec: $('sec').value }).sec; $('sec').value = cfg.sec; save(); };
+  fill(); count();
+  $('obsUrl').value = BASE + '?obs=1'; $('dockUrl').value = BASE + '?dock=1';
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const i = $(b.dataset.copy); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(() => document.execCommand('copy')); b.textContent = 'コピーしました'; setTimeout(() => b.textContent = 'コピー', 1500); });
+  $('share').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent('配信のおわりに、来てくれたみんなの名前が映画みたいに流れるOBSツール🎬\n名前を貼って「流す」を押すだけ\n\n#エンドロールメーカー #毎日配信ツール') + '&url=' + encodeURIComponent(BASE);
+  setTimeout(() => { R.fit(); showStill(); }, 30);
+})();
+</script>
+</body>
+</html>
